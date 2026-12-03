@@ -613,7 +613,8 @@ describe('admin', async () => {
     await page.getByRole('button', { name: 'Save draft' }).click()
     await page.waitForURL(/\/admin\/collections\/posts\/(?!new)[^/]+$/)
 
-    await page.getByRole('button', { name: 'Save as template' }).click()
+    await page.locator('[data-more]').getByRole('button').first().click()
+    await page.getByRole('menuitem', { name: 'Save as template' }).click()
     await page.getByRole('alertdialog').getByLabel('Template name').fill('Like big news')
     await page.getByRole('alertdialog').getByRole('button', { name: 'Save as template' }).click()
     await page.getByText('Template saved').waitFor()

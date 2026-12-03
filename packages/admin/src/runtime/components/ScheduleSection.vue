@@ -52,17 +52,17 @@ const when = (iso: string) => new Date(iso).toLocaleString()
 </script>
 
 <template>
-  <section
-    class="app-comments"
-    aria-labelledby="atelier-schedule"
+  <details
+    class="app-comments app-inspector__section"
+    open
     data-schedule
   >
-    <h2
+    <summary
       id="atelier-schedule"
       class="app-section__title"
     >
       {{ t('schedule.title') }}
-    </h2>
+    </summary>
     <ul v-if="schedules.data.value?.length">
       <li
         v-for="s in schedules.data.value"
@@ -125,5 +125,5 @@ const when = (iso: string) => new Date(iso).toLocaleString()
     >
       {{ t('schedule.saveFirst') }}
     </p>
-  </section>
+  </details>
 </template>

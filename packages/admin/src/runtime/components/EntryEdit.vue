@@ -13,7 +13,9 @@ import { useAtelierEntryForm } from '../composables/useAtelierEntryForm'
 import { useAtelierPresence } from '../composables/useAtelierPresence'
 import { titleField } from '../composables/useAtelierCollection'
 import { humanize } from '../composables/useAtelierNavigation'
-import { Alert as CnAlert, Avatar as CnAvatar, Badge as CnBadge, Button as CnButton, Dialog as CnDialog, Input as CnInput, Select as CnSelect } from '@crystal-neuo/vue'
+import { Alert as CnAlert, Avatar as CnAvatar, Badge as CnBadge, Button as CnButton, Dialog as CnDialog, Input as CnInput, Menu as CnMenu, Select as CnSelect } from '@crystal-neuo/vue'
+import { useAppearance } from '../appearance'
+import Icon from './Icon'
 import { useAdminToast } from '../toast'
 import CommentsPanel from './CommentsPanel.vue'
 import RevisionHistory from './RevisionHistory.vue'
@@ -144,6 +146,24 @@ async function saveTemplate() {
 const canSave = computed(() => mayEdit.value && !presence.lockedByOther.value)
 const readOnly = (key: string) => !canSave.value || (type.value?.readOnly.includes(key) ?? false)
 
+// the inspector beside the form (status, schedule, SEO, history, comments): each viewer shows or hides it
+const { appearance, set: setAppearance } = useAppearance()
+const inspector = computed(() => appearance.value.inspector)
+const status = computed(() => edit.entry.value?.publishedVersion === null ? t('status.draft') : edit.unpublished.value ? t('status.unpublishedChanges') : t('status.published'))
+// the actions after Save and Publish, in a menu
+const more = computed(() => {
+  const busy = presence.lockedByOther.value
+  return [
+    ...type.value?.versioned && type.value.can.publish && edit.entry.value?.publishedVersion
+      ? [{ label: t('entry.unpublish'), disabled: busy, onSelect: () => run('unpublish') }]
+      : [],
+    ...canSaveTemplate.value ? [{ label: t('templates.save'), onSelect: () => (savingTemplate.value = true) }] : [],
+    ...props.kind === 'collection' && !edit.isNew.value && type.value?.can.delete
+      ? [{ separator: true as const }, { label: t('common.delete'), danger: true, disabled: busy, onSelect: () => (confirmDelete.value = true) }]
+      : [],
+  ]
+})
+
 async function save() {
   error.value = ''
   try {
@@ -191,6 +211,7 @@ async function remove() {
     v-else
     :title="title"
     :breadcrumb="breadcrumb"
+    class="app-entry"
   >
     <template #actions>
       <span
@@ -211,234 +232,273 @@ async function remove() {
         v-if="type.versioned && !edit.isNew.value"
         :variant="edit.unpublished.value ? 'warning' : 'success'"
         size="sm"
+        data-status
       >
-        {{ edit.entry.value?.publishedVersion === null ? t('status.draft') : edit.unpublished.value ? t('status.unpublishedChanges') : t('status.published') }}
+        {{ status }}
       </CnBadge>
+      <span
+        v-if="dirty"
+        class="app-dirty"
+        role="status"
+      >{{ t('entry.unsaved') }}</span>
+      <NuxtLink
+        v-if="visualEditor && type.routable && !edit.isNew.value"
+        :to="{ path: to('edit'), query: { type: name, ...kind === 'collection' ? { id } : {} } }"
+        class="cn-button cn-button--ghost cn-button--size-md app-visual-editor"
+        data-visual-editor
+      >
+        <Icon name="eye" />
+        <span class="cn-button__label">{{ t('editor.open') }}</span>
+      </NuxtLink>
       <CnButton
-        v-if="type.versioned && type.can.publish && !edit.isNew.value && edit.unpublished.value"
-        variant="secondary"
-        :disabled="dirty || presence.lockedByOther.value"
+        v-if="canSave && !edit.loading.value"
+        type="submit"
+        form="atelier-entry-form"
+        :variant="type.versioned && type.can.publish && !edit.isNew.value ? 'secondary' : 'primary'"
+        :loading="submitting"
+        shortcut="mod+s"
+      >
+        {{ type.versioned ? t('entry.saveDraft') : t('common.save') }}
+      </CnButton>
+      <CnButton
+        v-if="type.versioned && type.can.publish && !edit.isNew.value"
+        :disabled="dirty || presence.lockedByOther.value || !edit.unpublished.value"
         :loading="edit.publish.isPending.value"
         @click="run('publish')"
       >
         {{ t('entry.publish') }}
       </CnButton>
-      <CnButton
-        v-if="type.versioned && type.can.publish && edit.entry.value?.publishedVersion"
-        variant="ghost"
-        :disabled="presence.lockedByOther.value"
-        :loading="edit.unpublish.isPending.value"
-        @click="run('unpublish')"
+      <button
+        type="button"
+        class="app-icon-button app-inspector-toggle"
+        :aria-label="inspector ? t('entry.hideDetails') : t('entry.showDetails')"
+        :aria-pressed="inspector"
+        :title="inspector ? t('entry.hideDetails') : t('entry.showDetails')"
+        @click="setAppearance({ inspector: !inspector })"
       >
-        {{ t('entry.unpublish') }}
-      </CnButton>
-      <NuxtLink
-        v-if="visualEditor && type.routable && !edit.isNew.value"
-        :to="{ path: to('edit'), query: { type: name, ...kind === 'collection' ? { id } : {} } }"
-        class="cn-button cn-button--secondary cn-button--size-md"
-        data-visual-editor
+        <Icon :name="inspector ? 'panel-right-close' : 'panel-right-open'" />
+      </button>
+      <CnMenu
+        v-if="more.length"
+        :items="more"
+        trigger-variant="ghost"
+        class="app-more"
+        data-more
       >
-        {{ t('editor.open') }}
-      </NuxtLink>
-      <CnButton
-        v-if="canSaveTemplate"
-        variant="ghost"
-        @click="savingTemplate = true"
-      >
-        {{ t('templates.save') }}
-      </CnButton>
-      <CnButton
-        v-if="kind === 'collection' && !edit.isNew.value && type.can.delete"
-        variant="danger"
-        :disabled="presence.lockedByOther.value"
-        @click="confirmDelete = true"
-      >
-        {{ t('common.delete') }}
-      </CnButton>
+        <template #trigger>
+          <Icon name="ellipsis" />
+          <span class="sr-only">{{ t('entry.more') }}</span>
+        </template>
+      </CnMenu>
     </template>
 
-    <nav
-      v-if="type.localized && otherLocales.length && !edit.isNew.value && edit.locale.value"
-      class="app-row app-translations"
-      :aria-label="t('entry.translations')"
-    >
-      <CnBadge
-        variant="primary"
-        size="sm"
-      >
-        {{ t('entry.inLocale', { locale: edit.locale.value.toUpperCase() }) }}
-      </CnBadge>
-      <template
-        v-for="code in otherLocales"
-        :key="code"
-      >
-        <NuxtLink
-          v-if="kind === 'singleton'"
-          :to="`${to('singletons', name)}?locale=${code}`"
-          class="cn-button cn-button--ghost cn-button--size-sm"
-          :hreflang="code"
-        >
-          {{ code.toUpperCase() }}
-        </NuxtLink>
-        <NuxtLink
-          v-else-if="edit.translations.value[code]"
-          :to="to('collections', name, edit.translations.value[code]!)"
-          class="cn-button cn-button--ghost cn-button--size-sm"
-          :hreflang="code"
-        >
-          {{ code.toUpperCase() }}
-        </NuxtLink>
-        <CnButton
-          v-else-if="type.can.create"
-          variant="ghost"
-          size="sm"
-          :loading="edit.translate.isPending.value"
-          @click="addTranslation(code)"
-        >
-          {{ t('entry.addTranslation', { locale: code.toUpperCase() }) }}
-        </CnButton>
-      </template>
-    </nav>
     <div
-      v-if="edit.loading.value"
-      class="app-loading"
-      role="status"
+      class="app-entry__layout"
+      :data-inspector="inspector ? 'open' : 'closed'"
     >
-      <span class="sr-only">Loading</span>
-    </div>
-    <form
-      v-else
-      class="app-form"
-      novalidate
-      @submit.prevent="save"
-    >
-      <CnSelect
-        v-if="edit.isNew.value && (templates.data.value?.length ?? 0) > 0"
-        v-model="template"
-        :label="t('templates.startFrom')"
-        :options="templateOptions"
-        data-template-picker
-      />
-      <CnAlert
-        v-if="takenBy"
-        variant="warning"
-        :title="t('collab.takenTitle', { name: takenBy })"
-        live
-        data-taken-over
-      >
-        {{ t('collab.taken') }}
-      </CnAlert>
-      <CnAlert
-        v-else-if="presence.lockedByOther.value"
-        variant="info"
-        :title="t('collab.lockedTitle', { name: presence.lock.value!.name })"
-        live
-        data-locked
-      >
-        {{ t('collab.locked') }}
-        <span
-          v-if="type.can.publish"
-          class="app-row"
+      <div class="app-entry__main">
+        <div
+          v-if="edit.loading.value"
+          class="app-loading"
+          role="status"
         >
-          <CnButton
-            size="sm"
-            :loading="presence.takingOver.value"
-            @click="presence.takeover()"
-          >{{ t('collab.takeover') }}</CnButton>
-        </span>
-      </CnAlert>
-      <CnAlert
-        v-if="edit.recovery.value"
-        variant="warning"
-        :title="t('entry.recoveryTitle')"
-        data-recovery
-      >
-        {{ t('entry.recovery', { time: savedAt }) }}
-        <span class="app-row">
-          <CnButton
-            size="sm"
-            :disabled="!canSave"
-            @click="edit.restoreRecovery()"
-          >{{ t('entry.restore') }}</CnButton>
-          <CnButton
-            size="sm"
-            variant="ghost"
-            @click="edit.discardRecovery()"
-          >{{ t('entry.discard') }}</CnButton>
-        </span>
-      </CnAlert>
-      <FieldInput
-        v-for="(field, key) in type.fields"
-        :key="key"
-        :form="form"
-        :name="String(key)"
-        :field="field"
-        :root="values"
-        :sibling="values"
-        :read-only="readOnly(String(key))"
-      />
-      <component
-        :is="ai.Seo"
-        v-if="ai && aiOn && hasSeoFields && !edit.isNew.value && canSave"
-        :id="kind === 'collection' ? id : undefined"
-        :type="name"
-        :locale="edit.locale.value"
-        @apply="applySeo"
-      />
-      <SeoPanel
-        v-if="kind === 'collection' && type.routable && !type.adapter"
-        :input="{ collection: name, id, data: values, path: edit.entry.value?.path, media: edit.entry.value?.media, locale: edit.locale.value }"
-      />
-      <CnAlert
-        v-if="error"
-        variant="danger"
-        live
-      >
-        {{ error }}
-      </CnAlert>
-      <div
-        v-if="canSave"
-        class="app-form__actions"
-      >
-        <CnButton
-          type="submit"
-          :loading="submitting"
+          <span class="sr-only">Loading</span>
+        </div>
+        <form
+          v-else
+          id="atelier-entry-form"
+          class="app-form"
+          novalidate
+          @submit.prevent="save"
         >
-          {{ type.versioned ? t('entry.saveDraft') : t('common.save') }}
-        </CnButton>
+          <CnSelect
+            v-if="edit.isNew.value && (templates.data.value?.length ?? 0) > 0"
+            v-model="template"
+            :label="t('templates.startFrom')"
+            :options="templateOptions"
+            data-template-picker
+          />
+          <CnAlert
+            v-if="takenBy"
+            variant="warning"
+            :title="t('collab.takenTitle', { name: takenBy })"
+            live
+            data-taken-over
+          >
+            {{ t('collab.taken') }}
+          </CnAlert>
+          <CnAlert
+            v-else-if="presence.lockedByOther.value"
+            variant="info"
+            :title="t('collab.lockedTitle', { name: presence.lock.value!.name })"
+            live
+            data-locked
+          >
+            {{ t('collab.locked') }}
+            <span
+              v-if="type.can.publish"
+              class="app-row"
+            >
+              <CnButton
+                size="sm"
+                :loading="presence.takingOver.value"
+                @click="presence.takeover()"
+              >{{ t('collab.takeover') }}</CnButton>
+            </span>
+          </CnAlert>
+          <CnAlert
+            v-if="edit.recovery.value"
+            variant="warning"
+            :title="t('entry.recoveryTitle')"
+            data-recovery
+          >
+            {{ t('entry.recovery', { time: savedAt }) }}
+            <span class="app-row">
+              <CnButton
+                size="sm"
+                :disabled="!canSave"
+                @click="edit.restoreRecovery()"
+              >{{ t('entry.restore') }}</CnButton>
+              <CnButton
+                size="sm"
+                variant="ghost"
+                @click="edit.discardRecovery()"
+              >{{ t('entry.discard') }}</CnButton>
+            </span>
+          </CnAlert>
+          <CnAlert
+            v-if="error"
+            variant="danger"
+            live
+          >
+            {{ error }}
+          </CnAlert>
+          <FieldInput
+            v-for="(field, key) in type.fields"
+            :key="key"
+            :form="form"
+            :name="String(key)"
+            :field="field"
+            :root="values"
+            :sibling="values"
+            :read-only="readOnly(String(key))"
+          />
+        </form>
+        <FormSubmissions
+          v-if="kind === 'collection' && name === 'atelier-forms' && id && !edit.isNew.value && manages('forms')"
+          :id="id"
+        />
+        <SharedBlockUsage
+          v-if="kind === 'collection' && name === 'atelier-shared-blocks' && id && !edit.isNew.value"
+          :id="id"
+          :can-delete="!!type.can.delete"
+        />
       </div>
-    </form>
-    <FormSubmissions
-      v-if="kind === 'collection' && name === 'atelier-forms' && id && !edit.isNew.value && manages('forms')"
-      :id="id"
-    />
-    <SharedBlockUsage
-      v-if="kind === 'collection' && name === 'atelier-shared-blocks' && id && !edit.isNew.value"
-      :id="id"
-      :can-delete="!!type.can.delete"
-    />
-    <ScheduleSection
-      v-if="type.versioned && type.can.publish && !edit.isNew.value && !edit.loading.value"
-      :url="edit.url.value"
-      :query="edit.localeQuery.value"
-      :version="edit.entry.value?.version ?? null"
-      :dirty="dirty"
-    />
-    <RevisionHistory
-      v-if="!edit.isNew.value && !edit.loading.value && type.can.update && type.revisions !== false"
-      :url="edit.url.value"
-      :query="edit.localeQuery.value"
-      :version="edit.entry.value?.version ?? null"
-      :can-restore="canSave && !dirty && !type.adapter"
-      @restored="edit.reload()"
-    />
-    <CommentsPanel
-      v-if="target && !edit.loading.value"
-      :id="target.id"
-      :type="target.type"
-      :data="values"
-      :can-comment="!!type.can.comment"
-    />
+
+      <aside
+        v-show="inspector"
+        class="app-inspector"
+        :aria-label="t('entry.details')"
+        data-inspector
+      >
+        <details
+          v-if="(type.versioned && !edit.isNew.value) || (type.localized && otherLocales.length && !edit.isNew.value && edit.locale.value)"
+          class="app-inspector__section"
+          open
+        >
+          <summary class="app-section__title">
+            {{ t('entry.status') }}
+          </summary>
+          <dl
+            v-if="type.versioned && !edit.isNew.value"
+            class="app-dl"
+          >
+            <dt>{{ t('entry.status') }}</dt>
+            <dd>{{ status }}</dd>
+            <template v-if="edit.entry.value?.version">
+              <dt>{{ t('history.title') }}</dt>
+              <dd>{{ t('history.version', { version: edit.entry.value.version }) }}</dd>
+            </template>
+          </dl>
+          <nav
+            v-if="type.localized && otherLocales.length && !edit.isNew.value && edit.locale.value"
+            class="app-row app-translations"
+            :aria-label="t('entry.translations')"
+          >
+            <CnBadge
+              variant="primary"
+              size="sm"
+            >
+              {{ t('entry.inLocale', { locale: edit.locale.value.toUpperCase() }) }}
+            </CnBadge>
+            <template
+              v-for="code in otherLocales"
+              :key="code"
+            >
+              <NuxtLink
+                v-if="kind === 'singleton'"
+                :to="`${to('singletons', name)}?locale=${code}`"
+                class="cn-button cn-button--ghost cn-button--size-sm"
+                :hreflang="code"
+              >
+                {{ code.toUpperCase() }}
+              </NuxtLink>
+              <NuxtLink
+                v-else-if="edit.translations.value[code]"
+                :to="to('collections', name, edit.translations.value[code]!)"
+                class="cn-button cn-button--ghost cn-button--size-sm"
+                :hreflang="code"
+              >
+                {{ code.toUpperCase() }}
+              </NuxtLink>
+              <CnButton
+                v-else-if="type.can.create"
+                variant="ghost"
+                size="sm"
+                :loading="edit.translate.isPending.value"
+                @click="addTranslation(code)"
+              >
+                {{ t('entry.addTranslation', { locale: code.toUpperCase() }) }}
+              </CnButton>
+            </template>
+          </nav>
+        </details>
+        <ScheduleSection
+          v-if="type.versioned && type.can.publish && !edit.isNew.value && !edit.loading.value"
+          :url="edit.url.value"
+          :query="edit.localeQuery.value"
+          :version="edit.entry.value?.version ?? null"
+          :dirty="dirty"
+        />
+        <component
+          :is="ai.Seo"
+          v-if="ai && aiOn && hasSeoFields && !edit.isNew.value && canSave"
+          :id="kind === 'collection' ? id : undefined"
+          :type="name"
+          :locale="edit.locale.value"
+          @apply="applySeo"
+        />
+        <SeoPanel
+          v-if="kind === 'collection' && type.routable && !type.adapter && !edit.loading.value"
+          :input="{ collection: name, id, data: values, path: edit.entry.value?.path, media: edit.entry.value?.media, locale: edit.locale.value }"
+        />
+        <CommentsPanel
+          v-if="target && !edit.loading.value"
+          :id="target.id"
+          :type="target.type"
+          :data="values"
+          :can-comment="!!type.can.comment"
+        />
+        <RevisionHistory
+          v-if="!edit.isNew.value && !edit.loading.value && type.can.update && type.revisions !== false"
+          :url="edit.url.value"
+          :query="edit.localeQuery.value"
+          :version="edit.entry.value?.version ?? null"
+          :can-restore="canSave && !dirty && !type.adapter"
+          @restored="edit.reload()"
+        />
+      </aside>
+    </div>
 
     <CnDialog
       v-model:open="leaveOpen"

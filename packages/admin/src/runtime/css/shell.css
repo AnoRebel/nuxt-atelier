@@ -673,6 +673,7 @@ button:not(:disabled),
 }
 .app-form {
   display: grid;
+  grid-template-columns: minmax(0, 1fr); /* a wide field scrolls inside itself, never widens the form */
   gap: var(--space-4);
 }
 .app-form__row {
@@ -1043,7 +1044,9 @@ button:not(:disabled),
   font: inherit;
 }
 .app-fieldset {
+  min-inline-size: 0; /* a fieldset's default min-content width would widen the form */
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-3);
   margin: 0;
   padding: var(--space-3);
@@ -1052,10 +1055,12 @@ button:not(:disabled),
 }
 .app-repeater__item {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-3);
 }
 /* a blocks field: each block a card, folded to its name and first text */
 .app-block {
+  min-inline-size: 0;
   border: var(--border-width-hairline) solid var(--border-subtle);
   border-radius: var(--radius-md);
   background: var(--surface-raised);
@@ -1382,4 +1387,143 @@ button:not(:disabled),
   padding-inline-start: var(--space-4);
   border-inline-start: 2px solid var(--border-subtle);
   list-style: none;
+}
+
+/* ---------------------------------------------------------------- entry editor: form and inspector */
+/* The form on the left; the inspector (status, schedule, SEO, comments, history) on the right, in
+   collapsible sections, sticky under the top bar. Narrower than 60rem, the inspector follows the form. */
+.app-entry {
+  container-type: inline-size;
+}
+.app-entry > .app-page__head {
+  position: sticky;
+  inset-block-start: calc(var(--app-gutter, 0px) + var(--size-control-md) + var(--space-6));
+  z-index: 30;
+  align-items: center;
+  margin-inline: calc(-1 * var(--space-2));
+  padding: var(--space-2);
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--surface-app) 88%, transparent);
+  backdrop-filter: blur(12px);
+}
+.app-entry .app-page__title {
+  font-size: var(--type-h4);
+}
+.app-dirty {
+  color: var(--content-secondary);
+  font-size: var(--type-body-sm);
+}
+.app-entry__layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-6);
+  align-items: start;
+}
+@container (min-width: 60rem) {
+  .app-entry__layout[data-inspector="open"] {
+    grid-template-columns: minmax(0, 1fr) minmax(18rem, 22rem);
+  }
+  .app-inspector {
+    position: sticky;
+    inset-block-start: calc(var(--app-gutter, 0px) + var(--size-control-md) * 2 + var(--space-10));
+    max-block-size: calc(100dvh - var(--size-control-md) * 2 - var(--space-16));
+    overflow: auto;
+    scrollbar-width: thin;
+  }
+}
+.app-entry__main {
+  display: grid;
+  gap: var(--space-6);
+  min-inline-size: 0;
+}
+.app-inspector {
+  display: grid;
+  align-content: start;
+  border: var(--border-width-hairline) solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+  font-size: var(--type-body-sm);
+}
+.app-inspector:empty {
+  display: none;
+}
+.app-inspector > .app-inspector__section {
+  margin: 0;
+  padding: var(--space-3) var(--space-4) var(--space-4);
+  gap: var(--space-3);
+}
+.app-inspector > .app-inspector__section + .app-inspector__section {
+  border-block-start: var(--border-width-hairline) solid var(--border-subtle);
+}
+.app-inspector__section:not([open]) {
+  padding-block-end: var(--space-3);
+}
+.app-inspector__section > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-block-size: var(--size-control-sm);
+  font-size: var(--type-body-sm);
+  font-weight: var(--weight-semibold);
+  list-style: none;
+  cursor: pointer;
+}
+.app-inspector__section > summary::-webkit-details-marker {
+  display: none;
+}
+.app-inspector__section > summary::after {
+  content: "";
+  inline-size: 0.5em;
+  block-size: 0.5em;
+  margin-inline-end: var(--space-1);
+  border-inline-end: 1.5px solid var(--content-tertiary, var(--content-secondary));
+  border-block-end: 1.5px solid var(--content-tertiary, var(--content-secondary));
+  transform: rotate(45deg);
+  transition: transform var(--duration-fast, 120ms) ease;
+}
+.app-inspector__section:not([open]) > summary::after {
+  transform: rotate(-45deg);
+}
+.app-inspector__section > summary:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+  border-radius: var(--radius-sm);
+}
+.app-inspector__section[open] {
+  display: grid;
+}
+.app-inspector .app-seo__previews {
+  grid-template-columns: minmax(0, 1fr);
+}
+.app-inspector .app-dl {
+  gap: var(--space-1) var(--space-4);
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-inspector__section > summary::after {
+    transition: none;
+  }
+}
+@container (max-width: 40rem) {
+  .app-entry > .app-page__head {
+    position: static;
+    backdrop-filter: none;
+    background: none;
+  }
+  .app-entry .app-page__actions .cn-kbd {
+    display: none;
+  }
+}
+/* icon-only menu triggers (notifications, more actions) look like the other icon buttons: no border */
+:is(.app-more, .app-notifications) > .cn-button--ghost {
+  inline-size: var(--size-control-md);
+  padding: 0;
+  border-color: transparent;
+  color: var(--content-secondary);
+}
+@media (hover: hover) {
+  :is(.app-more, .app-notifications) > .cn-button--ghost:hover {
+    color: var(--content-primary);
+    background: var(--state-layer-hover);
+  }
 }

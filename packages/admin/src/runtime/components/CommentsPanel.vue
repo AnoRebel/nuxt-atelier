@@ -68,17 +68,17 @@ const when = (iso: string) => new Date(iso).toLocaleString()
 </script>
 
 <template>
-  <section
-    class="app-comments"
-    aria-labelledby="atelier-comments-title"
+  <details
+    class="app-comments app-inspector__section"
+    open
     data-comments
   >
-    <h2
+    <summary
       id="atelier-comments-title"
       class="app-section__title"
     >
       {{ t('comments.title') }}
-    </h2>
+    </summary>
     <p v-if="!comments.loading.value && !comments.threads.value.length">
       {{ t('comments.empty') }}
     </p>
@@ -226,5 +226,5 @@ const when = (iso: string) => new Date(iso).toLocaleString()
         </CnButton>
       </div>
     </form>
-  </section>
+  </details>
 </template>

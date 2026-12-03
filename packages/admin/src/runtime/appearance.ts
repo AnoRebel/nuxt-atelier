@@ -30,6 +30,8 @@ export interface Appearance {
   nav: NavMode
   sidebar: SidebarStyle
   width: ContentWidth
+  /** The details beside an entry's form (status, schedule, SEO, comments, history). */
+  inspector: boolean
 }
 
 const DEFAULT_APPEARANCE: Readonly<Appearance> = Object.freeze({
@@ -44,6 +46,7 @@ const DEFAULT_APPEARANCE: Readonly<Appearance> = Object.freeze({
   nav: 'sidebar',
   sidebar: 'floating',
   width: 'contained',
+  inspector: true,
 })
 
 const pick = <T extends string>(v: unknown, allowed: readonly T[], fallback: T): T =>
@@ -75,6 +78,7 @@ function parseAppearance(raw: unknown): Appearance {
     nav: pick(o.nav, NAV_MODES, d.nav),
     sidebar: pick(o.sidebar, SIDEBAR_STYLES, d.sidebar),
     width: pick(o.width, CONTENT_WIDTHS, d.width),
+    inspector: flag(o.inspector, d.inspector),
   }
 }
 

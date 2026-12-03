@@ -13,13 +13,14 @@ const limits = { min: SEO_LIMITS.descriptionMin, max: SEO_LIMITS.description }
 </script>
 
 <template>
-  <section
-    class="app-section app-seo"
+  <details
+    class="app-section app-seo app-inspector__section"
+    open
     data-seo-panel
   >
-    <h2 class="app-section__title">
+    <summary class="app-section__title">
       {{ t('seo.title') }}
-    </h2>
+    </summary>
     <div class="app-seo__previews">
       <figure class="cn-card cn-card--raised cn-card--size-sm app-seo__search">
         <figcaption class="cn-label">
@@ -79,5 +80,5 @@ const limits = { min: SEO_LIMITS.descriptionMin, max: SEO_LIMITS.description }
     >
       {{ t('seo.allGood') }}
     </p>
-  </section>
+  </details>
 </template>

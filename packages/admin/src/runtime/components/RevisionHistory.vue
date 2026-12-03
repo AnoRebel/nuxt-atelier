@@ -83,7 +83,7 @@ async function restore(version: number) {
 
 <template>
   <details
-    class="app-comments"
+    class="app-comments app-inspector__section"
     data-history
     @toggle="open = ($event.target as HTMLDetailsElement).open"
   >
