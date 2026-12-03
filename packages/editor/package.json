@@ -39,7 +39,8 @@
     "@nuxt/kit": "catalog:",
     "@tiptap/core": "catalog:editor",
     "@tiptap/pm": "catalog:editor",
-    "@tiptap/starter-kit": "catalog:editor"
+    "@tiptap/starter-kit": "catalog:editor",
+    "@crystal-neuo/vue": "catalog:admin"
   },
   "devDependencies": {
     "@nuxt/schema": "catalog:"

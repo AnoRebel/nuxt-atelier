@@ -1,5 +1,5 @@
-// The admin: headless composables (TanStack Query and Form) and the default kit, built on crystal-neuo (a
-// vendored copy in runtime/crystal-neuo, see scripts/sync-crystal-neuo.ts). Mounted at the core's
+// The admin: headless composables (TanStack Query and Form) and the default kit, built on crystal-neuo
+// (@crystal-neuo/vue, rendered in the admin's shadow root). Mounted at the core's
 // `admin.base` (default `/admin`), client-side only, inside a Shadow DOM root so the site's CSS can't reach
 // it and its CSS can't reach the site (see runtime/pages/AdminPage.vue).
 //

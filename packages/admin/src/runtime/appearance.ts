@@ -1,10 +1,9 @@
 // The viewer's appearance in the admin: crystal-neuo's axes (material, theme, density, platform, glass) and
 // the layout (sidebar or top bar, sidebar style, content width). Chosen in the Appearance modal, applied as
 // `data-*` attributes on the admin's root, and remembered in this browser. Adapted from the licenses app.
-import type { Density, Material, Platform, ThemePreference } from './crystal-neuo/runtime/axes'
+import type { Density, Material, Platform, ThemePreference } from '@crystal-neuo/tokens/runtime'
 import { computed, readonly, ref } from 'vue'
-import { DEFAULT_DENSITY, DEFAULT_MATERIAL, DEFAULT_PLATFORM, DENSITIES, GLASS_MATERIALS, MATERIALS, PLATFORMS, THEMES } from './crystal-neuo/runtime/axes'
-import { detectPlatform } from './crystal-neuo/runtime/platform'
+import { DEFAULT_DENSITY, DEFAULT_MATERIAL, DEFAULT_PLATFORM, DENSITIES, GLASS_MATERIALS, MATERIALS, PLATFORMS, THEMES, detectPlatform } from '@crystal-neuo/tokens/runtime'
 
 export type NavMode = 'sidebar' | 'top'
 export type SidebarStyle = 'expanded' | 'rail' | 'floating'

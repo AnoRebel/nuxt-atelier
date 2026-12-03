@@ -3,9 +3,7 @@
 import type { AdminApiError } from '../types'
 import { reactive, ref } from 'vue'
 import { useAtelierSession } from '../composables/useAtelierSession'
-import CnAlert from '../crystal-neuo/components/Alert.vue'
-import CnButton from '../crystal-neuo/components/Button.vue'
-import CnInput from '../crystal-neuo/components/Input.vue'
+import { Alert as CnAlert, Button as CnButton, Input as CnInput } from '@crystal-neuo/vue'
 import { useAdminI18n } from '../i18n'
 
 const { t } = useAdminI18n()

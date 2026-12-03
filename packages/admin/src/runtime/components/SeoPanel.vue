@@ -3,7 +3,7 @@
 <script setup lang="ts">
 import type { SeoInput } from '../composables/useAtelierSeo'
 import { SEO_LIMITS, useAtelierSeo } from '../composables/useAtelierSeo'
-import CnAlert from '../crystal-neuo/components/Alert.vue'
+import { Alert as CnAlert } from '@crystal-neuo/vue'
 import { useAdminI18n } from '../i18n'
 
 const props = defineProps<{ input: SeoInput }>()

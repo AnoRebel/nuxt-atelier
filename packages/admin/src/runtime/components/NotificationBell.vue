@@ -8,7 +8,7 @@ import { useAtelierAdmin } from '../composables/useAtelierAdmin'
 import { useAtelierAdminSchema } from '../composables/useAtelierAdminSchema'
 import { humanize } from '../composables/useAtelierNavigation'
 import { useAtelierNotifications } from '../composables/useAtelierNotifications'
-import CnMenu from '../crystal-neuo/components/Menu.vue'
+import { Menu as CnMenu } from '@crystal-neuo/vue'
 import Icon from './Icon'
 import { useAdminI18n } from '../i18n'
 

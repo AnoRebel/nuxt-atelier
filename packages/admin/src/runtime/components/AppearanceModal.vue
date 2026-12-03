@@ -2,14 +2,10 @@
      are remembered in this browser; the modal stays open so the viewer can compare. Alt+Shift+A toggles it. -->
 <script setup lang="ts">
 import type { Appearance, ContentWidth, NavMode, SidebarStyle } from '../appearance'
-import type { Density, Material, Platform, ThemePreference } from '../crystal-neuo/runtime/axes'
+import type { Density, Material, Platform, ThemePreference } from '@crystal-neuo/tokens/runtime'
 import { computed, onBeforeUnmount, onMounted } from 'vue'
 import { useAppearance } from '../appearance'
-import CnButton from '../crystal-neuo/components/Button.vue'
-import CnModal from '../crystal-neuo/components/Modal.vue'
-import CnSelect from '../crystal-neuo/components/Select.vue'
-import CnSegmentedControl from '../crystal-neuo/components/SegmentedControl.vue'
-import CnToggle from '../crystal-neuo/components/Toggle.vue'
+import { Button as CnButton, Modal as CnModal, Select as CnSelect, SegmentedControl as CnSegmentedControl, Toggle as CnToggle } from '@crystal-neuo/vue'
 import { useAdminI18n } from '../i18n'
 
 const { t, language, languages, setLanguage } = useAdminI18n()

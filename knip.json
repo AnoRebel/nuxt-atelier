@@ -117,11 +117,9 @@
         "src/runtime/composables/*.ts",
         "src/runtime/types.ts"
       ],
-      "ignore": [
-        "src/runtime/crystal-neuo/**"
-      ],
       "ignoreDependencies": [
-        "nuxt-atelier"
+        "nuxt-atelier",
+        "@crystal-neuo/css"
       ]
     },
     "packages/layer": {

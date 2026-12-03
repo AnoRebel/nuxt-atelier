@@ -9,7 +9,7 @@ import { useAtelierAdmin } from '../composables/useAtelierAdmin'
 import { useAtelierAdminSchema } from '../composables/useAtelierAdminSchema'
 import { useAtelierGlobalSearch } from '../composables/useAtelierGlobalSearch'
 import { humanize, useAtelierNavigation } from '../composables/useAtelierNavigation'
-import CnModal from '../crystal-neuo/components/Modal.vue'
+import { Modal as CnModal } from '@crystal-neuo/vue'
 import { useAdminI18n } from '../i18n'
 
 const open = defineModel<boolean>('open', { default: false })

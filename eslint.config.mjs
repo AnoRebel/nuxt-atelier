@@ -68,7 +68,6 @@ export default createConfigForNuxt({
     rules: { 'vue/multi-word-component-names': 'off' },
   },
   {
-    // the vendored crystal-neuo copy is replaced by scripts/sync-crystal-neuo.ts, never edited
-    ignores: ['openspec/**', '**/dist/**', '**/.output/**', '**/.nuxt/**', '**/.data/**', '**/*.fixture.ts', 'packages/admin/src/runtime/crystal-neuo/**'],
+    ignores: ['openspec/**', '**/dist/**', '**/.output/**', '**/.nuxt/**', '**/.data/**', '**/*.fixture.ts'],
   },
 )

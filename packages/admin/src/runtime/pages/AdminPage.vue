@@ -8,12 +8,13 @@ import { onBeforeUnmount, provide } from 'vue'
 import css from '../admin.css?inline'
 import AdminApp from '../components/App.vue'
 import { ADMIN_PORTAL } from '../composables/useAtelierAdminPortal'
+import { forShadowRoot } from '../shadow-css'
 import { adoptAdminStyles } from '../styles'
 
 const host = document.createElement('atelier-admin')
 const shadow = host.attachShadow({ mode: 'open' })
 const sheet = new CSSStyleSheet()
-sheet.replaceSync(css)
+sheet.replaceSync(forShadowRoot(css))
 shadow.adoptedStyleSheets = [sheet]
 const stopStyles = adoptAdminStyles(shadow) // the app's own pages' and overrides' <style>, after the admin's
 const root = document.createElement('div')

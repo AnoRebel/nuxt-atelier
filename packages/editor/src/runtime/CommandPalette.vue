@@ -4,7 +4,7 @@
 import type { EditorCommand } from './commands'
 import { computed, nextTick, ref, watch } from 'vue'
 import { useAdminI18n } from '#imports'
-import CnModal from '#atelier-admin-runtime/crystal-neuo/components/Modal.vue'
+import { Modal as CnModal } from '@crystal-neuo/vue'
 
 const props = defineProps<{ commands: EditorCommand[] }>()
 const emit = defineEmits<{ run: [command: EditorCommand] }>()

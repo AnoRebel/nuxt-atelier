@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import CnToast from '../crystal-neuo/components/Toast.vue'
+import { Toast as CnToast } from '@crystal-neuo/vue'
 import { toasts, useAdminToast } from '../toast'
 
 const VARIANT = { success: 'success', error: 'danger', warning: 'warning', info: 'neutral' } as const

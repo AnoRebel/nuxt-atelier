@@ -10,8 +10,7 @@
     "**/.output/**",
     "**/.nuxt/**",
     "**/.data/**",
-    "**/*.fixture.ts",
-    "packages/admin/src/runtime/crystal-neuo/**"
+    "**/*.fixture.ts"
   ],
   "rules": {
     "no-underscore-dangle": [
