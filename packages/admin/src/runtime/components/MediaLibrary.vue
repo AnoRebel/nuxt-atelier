@@ -7,13 +7,14 @@ import { computed, ref } from 'vue'
 import { useRoute } from '#imports'
 import { useAtelierMediaLibrary } from '../composables/useAtelierMediaLibrary'
 import { useAtelierPermissions } from '../composables/useAtelierPermissions'
-import { Button as CnButton, Input as CnInput, Pagination as CnPagination, Progress as CnProgress, Select as CnSelect } from '@crystal-neuo/vue'
+import { Button as CnButton, Input as CnInput, Progress as CnProgress, Select as CnSelect } from '@crystal-neuo/vue'
 import { useAdminI18n } from '../i18n'
 import { useAdminToast } from '../toast'
 import Icon from './Icon'
 import MediaDetails from './MediaDetails.vue'
 import MediaGrid from './MediaGrid.vue'
 import Page from './Page.vue'
+import TablePager from './TablePager.vue'
 
 const props = defineProps<{ picking?: boolean, selected?: string | null }>()
 const emit = defineEmits<{ choose: [item: MediaItem] }>()
@@ -76,24 +77,38 @@ const choose = (item: MediaItem) => props.picking ? emit('choose', item) : (open
       <div class="app-page__toolbar">
         <CnInput
           v-model="state.search"
-          :label="t('media.search')"
           type="search"
-        />
+          :aria-label="t('media.search')"
+          :placeholder="t('media.searchPlaceholder')"
+          class="app-search"
+        >
+          <template #start>
+            <Icon name="search" />
+          </template>
+        </CnInput>
         <CnSelect
           v-model="state.kind"
-          :label="t('media.kind')"
+          :aria-label="t('media.kind')"
           :options="kinds"
         />
         <CnInput
           v-model="state.folder"
-          :label="t('media.folder')"
+          :aria-label="t('media.folder')"
+          :placeholder="t('media.folder')"
+          class="app-media-filter"
         />
         <CnInput
           v-model="state.tag"
-          :label="t('media.tag')"
+          :aria-label="t('media.tag')"
+          :placeholder="t('media.tag')"
+          class="app-media-filter"
         />
         <template v-if="manages('media')">
-          <CnButton @click="fileInput?.click()">
+          <CnButton
+            class="app-toolbar__end"
+            :title="t('media.drop')"
+            @click="fileInput?.click()"
+          >
             <Icon name="upload" />
             {{ t('media.upload') }}
           </CnButton>
@@ -107,12 +122,6 @@ const choose = (item: MediaItem) => props.picking ? emit('choose', item) : (open
           >
         </template>
       </div>
-      <p
-        v-if="manages('media')"
-        class="app-muted"
-      >
-        {{ t('media.drop') }}
-      </p>
       <CnProgress
         v-for="(share, name) in library.progress.value"
         :key="name"
@@ -135,14 +144,20 @@ const choose = (item: MediaItem) => props.picking ? emit('choose', item) : (open
           {{ state.search || state.folder || state.tag || state.kind ? t('media.noMatches') : t('media.empty') }}
         </p>
       </div>
-      <div class="app-row app-row--between">
-        <span class="app-muted">{{ library.total.value === 1 ? t('media.countOne') : t('media.count', { count: library.total.value }) }}</span>
-        <CnPagination
-          v-if="library.pages.value > 1"
-          v-model:page="state.page"
-          :page-count="library.pages.value"
-        />
-      </div>
+      <TablePager
+        v-if="library.total.value"
+        v-model:page="state.page"
+        v-model:page-size="state.pageSize"
+        :total="library.total.value"
+        :sizes="[20, 40, 80]"
+      />
+      <p
+        v-if="manages('media') && !picking"
+        class="app-muted app-media-drop__hint"
+      >
+        <Icon name="upload" />
+        {{ t('media.drop') }}
+      </p>
     </div>
     <MediaDetails
       v-if="!picking"

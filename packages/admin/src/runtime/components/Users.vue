@@ -91,7 +91,7 @@ async function confirmDelete() {
       </CnButton>
     </template>
     <div class="app-table-wrap">
-      <table class="cn-table">
+      <table class="cn-table app-stack-table">
         <caption class="sr-only">
           {{ t('nav.users') }}
         </caption>
@@ -122,8 +122,10 @@ async function confirmDelete() {
             :key="user.id"
           >
             <td>{{ user.name || '—' }}</td>
-            <td>{{ user.email }}</td>
-            <td>
+            <td :data-label="t('common.email')">
+              {{ user.email }}
+            </td>
+            <td :data-label="t('common.role')">
               <CnBadge
                 :variant="user.role === 'admin' ? 'primary' : 'neutral'"
                 size="sm"

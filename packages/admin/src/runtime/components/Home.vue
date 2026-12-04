@@ -105,7 +105,7 @@ async function retryJob(id: string) {
         <Icon name="triangle-alert" /> {{ t('home.failedJobs') }}
       </h2>
       <div class="app-table-wrap">
-        <table class="cn-table">
+        <table class="cn-table app-stack-table">
           <caption class="sr-only">
             {{ t('home.failedJobs') }}
           </caption>
@@ -131,8 +131,12 @@ async function retryJob(id: string) {
               :key="job.id"
             >
               <td><code>{{ job.name }}</code></td>
-              <td>{{ job.lastError ?? '—' }}</td>
-              <td>{{ full(job.runAt) }} ({{ t('home.tries', { count: job.attempts }) }})</td>
+              <td :data-label="t('home.error')">
+                {{ job.lastError ?? '—' }}
+              </td>
+              <td :data-label="t('home.lastTried')">
+                {{ full(job.runAt) }} ({{ t('home.tries', { count: job.attempts }) }})
+              </td>
               <td class="app-actions-cell">
                 <CnButton
                   size="sm"

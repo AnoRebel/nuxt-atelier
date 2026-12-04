@@ -9,13 +9,14 @@ import { refDebounced } from '../composables/debounced'
 import { Button as CnButton, Dialog as CnDialog, Input as CnInput } from '@crystal-neuo/vue'
 import { useAdminToast } from '../toast'
 import { useAdminI18n } from '../i18n'
+import Icon from './Icon'
 import TablePager from './TablePager.vue'
 
 interface FileInfo { name: string, size: number }
 interface Page { fields: { name: string, label: string, type: string }[], items: { id: string, createdAt: string, locale: string, data: Record<string, unknown> }[], total: number }
 
 const props = defineProps<{ id: string }>()
-const { t } = useAdminI18n()
+const { t, ago, full } = useAdminI18n()
 const toast = useAdminToast()
 const client = useQueryClient()
 const q = ref('')
@@ -72,41 +73,52 @@ async function erase() {
     >
       {{ t('forms.submissions') }} <span v-if="page.data.value">({{ page.data.value.total }})</span>
     </h2>
-    <div class="app-row">
+    <div class="app-page__toolbar app-submissions__toolbar">
       <CnInput
         v-model="q"
         type="search"
-        :label="t('list.search')"
-      />
+        :aria-label="t('list.search')"
+        :placeholder="t('forms.searchPlaceholder')"
+        class="app-search"
+      >
+        <template #start>
+          <Icon name="search" />
+        </template>
+      </CnInput>
       <CnInput
         v-model="from"
         type="date"
         :label="t('forms.from')"
+        size="sm"
       />
       <CnInput
         v-model="to"
         type="date"
         :label="t('forms.to')"
-      />
-    </div>
-    <div class="app-row">
-      <a
-        class="cn-button cn-button--secondary cn-button--size-sm"
-        :href="exportUrl('csv')"
-        download
-      >{{ t('forms.exportCsv') }}</a>
-      <a
-        class="cn-button cn-button--ghost cn-button--size-sm"
-        :href="exportUrl('json')"
-        download
-      >{{ t('forms.exportJson') }}</a>
-      <CnButton
-        variant="ghost"
         size="sm"
-        @click="erasing = true"
-      >
-        {{ t('forms.erase') }}
-      </CnButton>
+      />
+      <div class="app-row app-toolbar__end">
+        <a
+          class="cn-button cn-button--secondary cn-button--size-sm"
+          :href="exportUrl('csv')"
+          download
+        >
+          <Icon name="download" />
+          {{ t('forms.exportCsv') }}
+        </a>
+        <a
+          class="cn-button cn-button--ghost cn-button--size-sm"
+          :href="exportUrl('json')"
+          download
+        >{{ t('forms.exportJson') }}</a>
+        <CnButton
+          variant="ghost"
+          size="sm"
+          @click="erasing = true"
+        >
+          {{ t('forms.erase') }}
+        </CnButton>
+      </div>
     </div>
     <p v-if="page.data.value && !page.data.value.items.length">
       {{ t('forms.none') }}
@@ -115,7 +127,7 @@ async function erase() {
       v-else-if="page.data.value"
       class="app-table-wrap"
     >
-      <table class="cn-table cn-table--default cn-table--size-sm">
+      <table class="cn-table cn-table--default cn-table--size-sm app-stack-table">
         <thead>
           <tr>
             <th scope="col">
@@ -139,11 +151,15 @@ async function erase() {
             :key="item.id"
           >
             <td>
-              <time :datetime="item.createdAt">{{ new Date(item.createdAt).toLocaleString() }}</time>
+              <time
+                :datetime="item.createdAt"
+                :title="full(item.createdAt)"
+              >{{ ago(item.createdAt) }}</time>
             </td>
             <td
               v-for="column in columns"
               :key="column.name"
+              :data-label="column.label"
             >
               <a
                 v-if="isFile(item.data[column.name])"
@@ -154,7 +170,7 @@ async function erase() {
                 {{ shown(item.data[column.name]) }}
               </template>
             </td>
-            <td>
+            <td class="app-actions-cell">
               <CnButton
                 variant="ghost"
                 size="sm"

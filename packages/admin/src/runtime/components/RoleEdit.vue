@@ -130,7 +130,7 @@ async function submit() {
         :hint="t('roles.labelHint')"
       />
 
-      <fieldset class="app-fieldset">
+      <fieldset class="app-fieldset app-role-capabilities">
         <legend class="cn-label">
           {{ t('roles.manages') }}
         </legend>
@@ -204,7 +204,7 @@ async function submit() {
       >
         <details
           v-if="form.content[ty.name] && Object.keys(ty.fields).length"
-          class="app-fieldset"
+          class="app-fieldset app-field-access"
         >
           <summary class="cn-label">
             {{ t('roles.fieldsOf', { type: ty.label }) }}

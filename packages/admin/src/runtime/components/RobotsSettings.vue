@@ -90,67 +90,92 @@ async function submit() {
       {{ t(`robots.source.${setting.source}`) }}
     </p>
     <form
-      class="app-form"
+      class="app-robots"
       @submit.prevent="submit"
     >
-      <CnToggle
-        v-model:checked="indexable"
-        :label="t('robots.indexable')"
-      />
-      <p
-        v-if="!indexable"
-        class="app-muted"
-      >
-        {{ t('robots.notIndexable') }}
-      </p>
-      <fieldset
-        v-for="(rule, i) in rules"
-        :key="i"
-        class="app-fieldset"
-      >
-        <legend class="cn-label">
-          {{ t('robots.rules') }} {{ i + 1 }}
-        </legend>
-        <CnTextarea
-          v-model="rule.userAgent"
-          :label="t('robots.userAgent')"
-          :hint="t('robots.userAgentHint')"
-          :rows="2"
+      <div class="app-form cn-card cn-card--raised cn-card--size-md">
+        <CnToggle
+          v-model:checked="indexable"
+          :label="t('robots.indexable')"
         />
-        <CnTextarea
-          v-model="rule.disallow"
-          :label="t('robots.disallow')"
-          :hint="t('robots.pathsHint')"
-          :rows="3"
-        />
-        <CnTextarea
-          v-model="rule.allow"
-          :label="t('robots.allow')"
-          :hint="t('robots.pathsHint')"
-          :rows="2"
-        />
+        <p
+          v-if="!indexable"
+          class="app-muted"
+        >
+          {{ t('robots.notIndexable') }}
+        </p>
+        <fieldset
+          v-for="(rule, i) in rules"
+          :key="i"
+          class="app-fieldset"
+        >
+          <legend class="cn-label">
+            {{ t('robots.rules') }} {{ i + 1 }}
+          </legend>
+          <CnTextarea
+            v-model="rule.userAgent"
+            :label="t('robots.userAgent')"
+            :hint="t('robots.userAgentHint')"
+            :rows="2"
+          />
+          <CnTextarea
+            v-model="rule.disallow"
+            :label="t('robots.disallow')"
+            :hint="t('robots.pathsHint')"
+            :rows="3"
+          />
+          <CnTextarea
+            v-model="rule.allow"
+            :label="t('robots.allow')"
+            :hint="t('robots.pathsHint')"
+            :rows="2"
+          />
+          <div>
+            <CnButton
+              variant="ghost"
+              size="sm"
+              @click="rules.splice(i, 1)"
+            >
+              <Icon name="trash-2" />
+              {{ t('robots.removeRule') }}
+            </CnButton>
+          </div>
+        </fieldset>
         <div>
           <CnButton
-            variant="ghost"
+            variant="secondary"
             size="sm"
-            @click="rules.splice(i, 1)"
+            @click="rules.push({ userAgent: '*', allow: '', disallow: '' })"
           >
-            <Icon name="trash-2" />
-            {{ t('robots.removeRule') }}
+            <Icon name="plus" />
+            {{ t('robots.addRule') }}
           </CnButton>
         </div>
-      </fieldset>
-      <div>
-        <CnButton
-          variant="secondary"
-          size="sm"
-          @click="rules.push({ userAgent: '*', allow: '', disallow: '' })"
+        <CnAlert
+          v-if="error"
+          variant="danger"
+          live
         >
-          <Icon name="plus" />
-          {{ t('robots.addRule') }}
-        </CnButton>
+          {{ error }}
+        </CnAlert>
+        <div class="app-form__actions">
+          <CnButton
+            v-if="setting?.source === 'database'"
+            variant="ghost"
+            :loading="reset.isPending.value"
+            @click="reset.mutate()"
+          >
+            {{ t('robots.reset') }}
+          </CnButton>
+          <CnButton
+            type="submit"
+            :loading="save.isPending.value"
+          >
+            {{ t('common.save') }}
+          </CnButton>
+        </div>
       </div>
-      <section class="app-section">
+      <section class="app-section cn-card cn-card--raised cn-card--size-md app-robots__preview">
         <h2 class="app-section__title">
           {{ t('robots.preview') }}
         </h2>
@@ -159,29 +184,6 @@ async function submit() {
           data-robots-preview
         >{{ preview }}</pre>
       </section>
-      <CnAlert
-        v-if="error"
-        variant="danger"
-        live
-      >
-        {{ error }}
-      </CnAlert>
-      <div class="app-form__actions">
-        <CnButton
-          v-if="setting?.source === 'database'"
-          variant="ghost"
-          :loading="reset.isPending.value"
-          @click="reset.mutate()"
-        >
-          {{ t('robots.reset') }}
-        </CnButton>
-        <CnButton
-          type="submit"
-          :loading="save.isPending.value"
-        >
-          {{ t('common.save') }}
-        </CnButton>
-      </div>
     </form>
   </Page>
 </template>

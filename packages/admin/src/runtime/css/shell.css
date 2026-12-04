@@ -1711,3 +1711,187 @@ button:not(:disabled),
 .app-pager .cn-pagination {
   margin-inline-start: auto;
 }
+
+/* ---------------------------------------------------------------- density: the edit header and the inspector */
+/* Tools, not content: smaller controls, and in the inspector a label beside each control, as in a design
+   tool's properties panel. The form keeps the viewer's density. */
+.app-entry > .app-page__head .app-page__actions,
+.app-inspector {
+  --size-control-md: var(--size-control-sm);
+}
+.app-entry > .app-page__head .app-page__actions {
+  gap: var(--space-1);
+}
+.app-entry > .app-page__head .app-page__actions .cn-button {
+  font-size: var(--type-body-sm);
+}
+/* the shortcut is named on the button (aria-keyshortcuts) and in its tooltip: no hint drawn in the header */
+.app-entry > .app-page__head .cn-kbd {
+  display: none;
+}
+.app-inspector :is([data-slot="input-field"], [data-slot="select-field"], [data-slot="date-field"], [data-slot="number-field"]) {
+  display: grid;
+  grid-template-columns: 6.5rem minmax(0, 1fr);
+  align-items: center;
+  column-gap: var(--space-3);
+  row-gap: var(--space-1);
+}
+.app-inspector :is([data-slot="input-field"], [data-slot="select-field"], [data-slot="date-field"], [data-slot="number-field"]) > :not(.cn-field__label) {
+  grid-column: 2;
+}
+.app-inspector :is([data-slot="input-field"], [data-slot="select-field"], [data-slot="date-field"], [data-slot="number-field"]) > .cn-field__label {
+  margin: 0;
+  color: var(--content-secondary);
+  font-weight: var(--weight-regular);
+  font-size: var(--type-body-sm);
+}
+.app-inspector :is(.cn-input, .cn-select select, .cn-textarea) {
+  font-size: var(--type-body-sm);
+}
+.app-inspector .cn-select {
+  inline-size: 100%;
+}
+
+/* ---------------------------------------------------------------- tables as cards on narrow screens */
+/* `.app-stack-table`: its first cell is the row's title, `.app-actions-cell` sits at the end, and each other
+   cell is a line labelled by its `data-label`. */
+@container (max-width: 40rem) {
+  .app-stack-table {
+    min-inline-size: 0;
+  }
+  .app-stack-table thead {
+    display: none;
+  }
+  .app-stack-table,
+  .app-stack-table tbody {
+    display: block;
+  }
+  .app-stack-table tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: var(--space-3);
+    row-gap: var(--space-1);
+    padding: var(--space-3) 0;
+    border-block-end: var(--border-width-hairline) solid var(--border-subtle);
+  }
+  .app-stack-table tbody :is(td, th) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-2);
+    align-items: center;
+    grid-column: 1;
+    min-inline-size: 0;
+    padding: 0;
+    border: 0;
+    font-size: var(--type-body-sm);
+    overflow-wrap: anywhere;
+  }
+  .app-stack-table tbody tr > :first-child {
+    font-size: var(--type-body);
+    font-weight: var(--weight-semibold);
+  }
+  .app-stack-table tbody td.app-actions-cell {
+    grid-column: 2;
+    grid-row: 1 / span 9;
+    align-items: start;
+    flex-wrap: nowrap;
+  }
+  .app-stack-table tbody td[colspan] {
+    grid-column: 1 / -1;
+  }
+  .app-stack-table td[data-label]::before {
+    content: attr(data-label);
+    min-inline-size: 6rem;
+    color: var(--content-secondary);
+  }
+}
+@container (max-width: 40rem) {
+  /* the visual editor's link: its icon (its name in the tooltip and to screen readers) */
+  .app-visual-editor .cn-button__label {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+@container (max-width: 40rem) {
+  /* the inspector follows the form here, always shown (even when hidden on wider screens): no toggle */
+  .app-inspector-toggle {
+    display: none;
+  }
+  .app-inspector {
+    display: grid !important;
+  }
+}
+/* row actions: quiet until hovered */
+.app-actions-cell .cn-button--ghost {
+  border-color: transparent;
+}
+@media (hover: hover) {
+  .app-actions-cell .cn-button--ghost:hover {
+    background: var(--state-layer-hover);
+  }
+}
+
+/* media: filters in a row, Upload at its end; the drop hint below the grid */
+.app-media-filter {
+  flex: 1 1 8rem;
+  max-inline-size: 14rem;
+}
+.app-toolbar__end {
+  margin-inline-start: auto;
+}
+.app-media-drop__hint {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--type-body-sm);
+}
+.app-submissions__toolbar {
+  align-items: end;
+}
+
+/* search engines: the settings, and beside them (wide) the robots.txt they make */
+.app-robots {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+}
+@container (min-width: 56rem) {
+  .app-robots {
+    grid-template-columns: minmax(0, 1fr) minmax(16rem, 24rem);
+  }
+}
+.app-robots__preview pre {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* roles: capabilities side by side; each field's access in a row; the type stays in view as the table scrolls */
+.app-role-capabilities {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr));
+}
+.app-role-capabilities > legend {
+  grid-column: 1 / -1;
+}
+.app-field-access > [data-slot="select-field"] {
+  display: grid;
+  grid-template-columns: minmax(8rem, 14rem) minmax(0, 18rem);
+  align-items: center;
+  column-gap: var(--space-3);
+}
+.app-field-access > [data-slot="select-field"] > .cn-field__label {
+  margin: 0;
+  font-weight: var(--weight-regular);
+}
+.app-permissions th[scope="row"] {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 1;
+  background: var(--surface-app);
+}

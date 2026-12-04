@@ -149,6 +149,8 @@ const readOnly = (key: string) => !canSave.value || (type.value?.readOnly.includ
 // the inspector beside the form (status, schedule, SEO, history, comments): each viewer shows or hides it
 const { appearance, set: setAppearance } = useAppearance()
 const inspector = computed(() => appearance.value.inspector)
+// the save shortcut as this keyboard writes it, for the Save button's tooltip
+const saveKeys = /Mac|iP(?:hone|ad)/.test(navigator.platform) ? '⌘S' : 'Ctrl+S'
 const status = computed(() => edit.entry.value?.publishedVersion === null ? t('status.draft') : edit.unpublished.value ? t('status.unpublishedChanges') : t('status.published'))
 // the actions after Save and Publish, in a menu
 const more = computed(() => {
@@ -246,6 +248,7 @@ async function remove() {
         :to="{ path: to('edit'), query: { type: name, ...kind === 'collection' ? { id } : {} } }"
         class="cn-button cn-button--ghost cn-button--size-md app-visual-editor"
         data-visual-editor
+        :title="t('editor.open')"
       >
         <Icon name="eye" />
         <span class="cn-button__label">{{ t('editor.open') }}</span>
@@ -257,6 +260,7 @@ async function remove() {
         :variant="type.versioned && type.can.publish && !edit.isNew.value ? 'secondary' : 'primary'"
         :loading="submitting"
         shortcut="mod+s"
+        :title="`${type.versioned ? t('entry.saveDraft') : t('common.save')} (${saveKeys})`"
         data-tour="save"
       >
         {{ type.versioned ? t('entry.saveDraft') : t('common.save') }}

@@ -60,7 +60,7 @@ async function confirmDelete() {
       </NuxtLink>
     </template>
     <div class="app-table-wrap">
-      <table class="cn-table">
+      <table class="cn-table app-stack-table">
         <caption class="sr-only">
           {{ t('nav.roles') }}
         </caption>
@@ -101,8 +101,10 @@ async function confirmDelete() {
                 {{ entry.role.label ?? entry.name }}
               </template>
             </td>
-            <td><code>{{ entry.name }}</code></td>
-            <td>
+            <td :data-label="t('common.name')">
+              <code>{{ entry.name }}</code>
+            </td>
+            <td :data-label="t('roles.source')">
               <CnBadge
                 :variant="entry.source === 'database' ? 'success' : 'neutral'"
                 size="sm"
