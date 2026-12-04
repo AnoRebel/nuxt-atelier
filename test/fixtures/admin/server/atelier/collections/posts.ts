@@ -4,7 +4,7 @@ import { geoPoint } from '../fields'
 export default defineCollection({
   labels: { singular: 'Post', plural: 'Posts' },
   versioned: true,
-  admin: { icon: 'file-text', columns: ['title', 'category'] },
+  admin: { icon: 'file-text', columns: ['title', 'category'], sort: 'title' },
   fields: {
     title: text({ required: true, maxLength: 80 }),
     slug: slug({ from: 'title' }),

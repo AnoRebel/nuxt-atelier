@@ -15,6 +15,7 @@ import { titleField } from '../composables/useAtelierCollection'
 import { humanize } from '../composables/useAtelierNavigation'
 import { Alert as CnAlert, Avatar as CnAvatar, Badge as CnBadge, Button as CnButton, Dialog as CnDialog, Input as CnInput, Menu as CnMenu, Select as CnSelect } from '@crystal-neuo/vue'
 import { useAppearance } from '../appearance'
+import { useBranding } from '../branding'
 import Icon from './Icon'
 import { useAdminToast } from '../toast'
 import CommentsPanel from './CommentsPanel.vue'
@@ -149,6 +150,8 @@ const readOnly = (key: string) => !canSave.value || (type.value?.readOnly.includ
 // the inspector beside the form (status, schedule, SEO, history, comments): each viewer shows or hides it
 const { appearance, set: setAppearance } = useAppearance()
 const inspector = computed(() => appearance.value.inspector)
+// the inspector's sections app config shows (`atelierAdmin.inspector`), in its order
+const sections = useBranding().value.inspector
 // the save shortcut as this keyboard writes it, for the Save button's tooltip
 const saveKeys = /Mac|iP(?:hone|ad)/.test(navigator.platform) ? '⌘S' : 'Ctrl+S'
 const status = computed(() => edit.entry.value?.publishedVersion === null ? t('status.draft') : edit.unpublished.value ? t('status.unpublishedChanges') : t('status.published'))
@@ -407,102 +410,107 @@ async function remove() {
         :aria-label="t('entry.details')"
         data-inspector
       >
-        <details
-          v-if="(type.versioned && !edit.isNew.value) || (type.localized && otherLocales.length && !edit.isNew.value && edit.locale.value)"
-          class="app-inspector__section"
-          open
+        <template
+          v-for="section in sections"
+          :key="section"
         >
-          <summary class="app-section__title">
-            {{ t('entry.status') }}
-          </summary>
-          <dl
-            v-if="type.versioned && !edit.isNew.value"
-            class="app-dl"
+          <details
+            v-if="section === 'status' && ((type.versioned && !edit.isNew.value) || (type.localized && otherLocales.length && !edit.isNew.value && edit.locale.value))"
+            class="app-inspector__section"
+            open
           >
-            <dt>{{ t('entry.status') }}</dt>
-            <dd>{{ status }}</dd>
-            <template v-if="edit.entry.value?.version">
-              <dt>{{ t('history.title') }}</dt>
-              <dd>{{ t('history.version', { version: edit.entry.value.version }) }}</dd>
-            </template>
-          </dl>
-          <nav
-            v-if="type.localized && otherLocales.length && !edit.isNew.value && edit.locale.value"
-            class="app-row app-translations"
-            :aria-label="t('entry.translations')"
-          >
-            <CnBadge
-              variant="primary"
-              size="sm"
+            <summary class="app-section__title">
+              {{ t('entry.status') }}
+            </summary>
+            <dl
+              v-if="type.versioned && !edit.isNew.value"
+              class="app-dl"
             >
-              {{ t('entry.inLocale', { locale: edit.locale.value.toUpperCase() }) }}
-            </CnBadge>
-            <template
-              v-for="code in otherLocales"
-              :key="code"
+              <dt>{{ t('entry.status') }}</dt>
+              <dd>{{ status }}</dd>
+              <template v-if="edit.entry.value?.version">
+                <dt>{{ t('history.title') }}</dt>
+                <dd>{{ t('history.version', { version: edit.entry.value.version }) }}</dd>
+              </template>
+            </dl>
+            <nav
+              v-if="type.localized && otherLocales.length && !edit.isNew.value && edit.locale.value"
+              class="app-row app-translations"
+              :aria-label="t('entry.translations')"
             >
-              <NuxtLink
-                v-if="kind === 'singleton'"
-                :to="`${to('singletons', name)}?locale=${code}`"
-                class="cn-button cn-button--ghost cn-button--size-sm"
-                :hreflang="code"
-              >
-                {{ code.toUpperCase() }}
-              </NuxtLink>
-              <NuxtLink
-                v-else-if="edit.translations.value[code]"
-                :to="to('collections', name, edit.translations.value[code]!)"
-                class="cn-button cn-button--ghost cn-button--size-sm"
-                :hreflang="code"
-              >
-                {{ code.toUpperCase() }}
-              </NuxtLink>
-              <CnButton
-                v-else-if="type.can.create"
-                variant="ghost"
+              <CnBadge
+                variant="primary"
                 size="sm"
-                :loading="edit.translate.isPending.value"
-                @click="addTranslation(code)"
               >
-                {{ t('entry.addTranslation', { locale: code.toUpperCase() }) }}
-              </CnButton>
-            </template>
-          </nav>
-        </details>
-        <ScheduleSection
-          v-if="type.versioned && type.can.publish && !edit.isNew.value && !edit.loading.value"
-          :url="edit.url.value"
-          :query="edit.localeQuery.value"
-          :version="edit.entry.value?.version ?? null"
-          :dirty="dirty"
-        />
-        <component
-          :is="ai.Seo"
-          v-if="ai && aiOn && hasSeoFields && !edit.isNew.value && canSave"
-          :id="kind === 'collection' ? id : undefined"
-          :type="name"
-          :locale="edit.locale.value"
-          @apply="applySeo"
-        />
-        <SeoPanel
-          v-if="kind === 'collection' && type.routable && !type.adapter && !edit.loading.value"
-          :input="{ collection: name, id, data: values, path: edit.entry.value?.path, media: edit.entry.value?.media, locale: edit.locale.value }"
-        />
-        <CommentsPanel
-          v-if="target && !edit.loading.value"
-          :id="target.id"
-          :type="target.type"
-          :data="values"
-          :can-comment="!!type.can.comment"
-        />
-        <RevisionHistory
-          v-if="!edit.isNew.value && !edit.loading.value && type.can.update && type.revisions !== false"
-          :url="edit.url.value"
-          :query="edit.localeQuery.value"
-          :version="edit.entry.value?.version ?? null"
-          :can-restore="canSave && !dirty && !type.adapter"
-          @restored="edit.reload()"
-        />
+                {{ t('entry.inLocale', { locale: edit.locale.value.toUpperCase() }) }}
+              </CnBadge>
+              <template
+                v-for="code in otherLocales"
+                :key="code"
+              >
+                <NuxtLink
+                  v-if="kind === 'singleton'"
+                  :to="`${to('singletons', name)}?locale=${code}`"
+                  class="cn-button cn-button--ghost cn-button--size-sm"
+                  :hreflang="code"
+                >
+                  {{ code.toUpperCase() }}
+                </NuxtLink>
+                <NuxtLink
+                  v-else-if="edit.translations.value[code]"
+                  :to="to('collections', name, edit.translations.value[code]!)"
+                  class="cn-button cn-button--ghost cn-button--size-sm"
+                  :hreflang="code"
+                >
+                  {{ code.toUpperCase() }}
+                </NuxtLink>
+                <CnButton
+                  v-else-if="type.can.create"
+                  variant="ghost"
+                  size="sm"
+                  :loading="edit.translate.isPending.value"
+                  @click="addTranslation(code)"
+                >
+                  {{ t('entry.addTranslation', { locale: code.toUpperCase() }) }}
+                </CnButton>
+              </template>
+            </nav>
+          </details>
+          <ScheduleSection
+            v-if="section === 'schedule' && type.versioned && type.can.publish && !edit.isNew.value && !edit.loading.value"
+            :url="edit.url.value"
+            :query="edit.localeQuery.value"
+            :version="edit.entry.value?.version ?? null"
+            :dirty="dirty"
+          />
+          <component
+            :is="ai.Seo"
+            v-if="section === 'seo' && ai && aiOn && hasSeoFields && !edit.isNew.value && canSave"
+            :id="kind === 'collection' ? id : undefined"
+            :type="name"
+            :locale="edit.locale.value"
+            @apply="applySeo"
+          />
+          <SeoPanel
+            v-if="section === 'seo' && kind === 'collection' && type.routable && !type.adapter && !edit.loading.value"
+            :input="{ collection: name, id, data: values, path: edit.entry.value?.path, media: edit.entry.value?.media, locale: edit.locale.value }"
+          />
+          <CommentsPanel
+            v-if="section === 'comments' && target && !edit.loading.value"
+            :id="target.id"
+            :type="target.type"
+            :data="values"
+            :can-comment="!!type.can.comment"
+          />
+          <RevisionHistory
+            v-if="section === 'history' && !edit.isNew.value && !edit.loading.value && type.can.update && type.revisions !== false"
+            :url="edit.url.value"
+            :query="edit.localeQuery.value"
+            :version="edit.entry.value?.version ?? null"
+            :can-restore="canSave && !dirty && !type.adapter"
+            @restored="edit.reload()"
+          />
+        </template>
       </aside>
     </div>
 

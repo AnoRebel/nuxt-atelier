@@ -4,7 +4,7 @@
 import type { Dashboard } from '../composables/useAtelierDashboard'
 import type { AdminApiError, AdminUser } from '../types'
 import { useQuery } from '@tanstack/vue-query'
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { NuxtLink } from '#components'
 import { atelierFetch, useAtelierAdmin } from '../composables/useAtelierAdmin'
 import { useAtelierAdminSchema } from '../composables/useAtelierAdminSchema'
@@ -14,7 +14,7 @@ import { humanize, singularLabel, useAtelierNavigation } from '../composables/us
 import { useAtelierSession } from '../composables/useAtelierSession'
 import type { DashboardWidget } from '../branding'
 import { useBranding } from '../branding'
-import { Alert as CnAlert, Badge as CnBadge, Button as CnButton } from '@crystal-neuo/vue'
+import { Alert as CnAlert, Badge as CnBadge, Button as CnButton, Checkbox as CnCheckbox, Modal as CnModal } from '@crystal-neuo/vue'
 import { useAdminToast } from '../toast'
 import Icon from './Icon'
 import Page from './Page.vue'
@@ -28,9 +28,31 @@ const { user } = useAtelierSession()
 const { schema } = useAtelierAdminSchema()
 const { dashboard, retry } = useAtelierDashboard()
 const toast = useAdminToast()
-// the widgets app config picks (`atelierAdmin.dashboard`), in its order
+// the widgets app config picks (`atelierAdmin.dashboard`), in its order, minus those this person hid (this browser)
 const branding = useBranding()
-const widgets = computed(() => branding.value.dashboard)
+const HIDDEN = 'atelier-admin-dashboard-hidden'
+const hidden = ref<string[]>(readHidden())
+function readHidden(): string[] {
+  try {
+    const list = JSON.parse(localStorage.getItem(HIDDEN) ?? '[]')
+    return Array.isArray(list) ? list : []
+  }
+  catch {
+    return []
+  }
+}
+watch(hidden, (list) => {
+  try {
+    localStorage.setItem(HIDDEN, JSON.stringify(list))
+  }
+  catch {
+    // storage blocked: the choice lasts until the page closes
+  }
+})
+const customizing = ref(false)
+const choices = computed(() => branding.value.dashboard)
+const setShown = (name: DashboardWidget, on: boolean) => hidden.value = on ? hidden.value.filter(w => w !== name) : [...hidden.value, name]
+const widgets = computed(() => branding.value.dashboard.filter(w => !hidden.value.includes(w)))
 const shown = (name: DashboardWidget) => widgets.value.includes(name)
 const order = (name: DashboardWidget) => ({ order: widgets.value.indexOf(name) })
 
@@ -87,6 +109,20 @@ async function retryJob(id: string) {
     :title="t('nav.dashboard')"
     :description="t('home.signedInAs', { name: user?.name || user?.email })"
   >
+    <template
+      v-if="choices.length"
+      #actions
+    >
+      <CnButton
+        variant="ghost"
+        size="sm"
+        data-customize
+        @click="customizing = true"
+      >
+        <Icon name="settings" />
+        {{ t('home.customize') }}
+      </CnButton>
+    </template>
     <CnAlert
       v-if="dashboard?.pendingMigrations"
       variant="warning"
@@ -294,5 +330,25 @@ async function retryJob(id: string) {
         </li>
       </ul>
     </div>
+    <CnModal
+      v-model:open="customizing"
+      :title="t('home.customize')"
+      size="sm"
+    >
+      <div class="app-stack">
+        <CnCheckbox
+          v-for="name in choices"
+          :key="name"
+          :checked="!hidden.includes(name)"
+          :label="t(`home.widget.${name}`)"
+          @update:checked="(on: boolean) => setShown(name, on)"
+        />
+      </div>
+      <div class="cn-modal__actions">
+        <CnButton @click="customizing = false">
+          {{ t('common.done') }}
+        </CnButton>
+      </div>
+    </CnModal>
   </Page>
 </template>

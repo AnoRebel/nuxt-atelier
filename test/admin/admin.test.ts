@@ -47,6 +47,8 @@ describe('admin', async () => {
     expect(await page.getByRole('row').filter({ hasText: 'Hello world' }).textContent()).toContain('Draft')
     // the rows shown, and how many per page (remembered)
     await page.locator('[data-pager]').getByText('1–1 of 1').waitFor()
+    // the type's default sort (`admin.sort: 'title'`)
+    expect(await page.getByRole('columnheader', { name: /Title/ }).getAttribute('aria-sort')).toBe('ascending')
     await page.locator('[data-pager]').getByRole('combobox', { name: 'Rows per page' }).selectOption('10')
     await page.reload()
     expect(await page.locator('[data-pager]').getByRole('combobox', { name: 'Rows per page' }).inputValue()).toBe('10')
@@ -243,6 +245,8 @@ describe('admin', async () => {
     await page.getByRole('button', { name: 'Save draft' }).click()
     await page.getByText('Draft saved').waitFor()
 
+    // app config's inspector order: history before comments
+    expect(await page.locator('[data-history] ~ [data-comments]').count()).toBe(1)
     const history = page.locator('[data-history]')
     await history.getByText('History', { exact: true }).click()
     const rows = history.locator('[data-revision]')
@@ -302,6 +306,17 @@ describe('admin', async () => {
     expect(await page.locator('[data-widget="drafts"]').evaluate(el => getComputedStyle(el).order)).toBe('1')
     expect(await page.locator('[data-widget="activity"]').evaluate(el => getComputedStyle(el).order)).toBe('0')
     expect((await page.locator('.app-side .app-nav__label').allTextContents()).map(l => l.trim()).slice(0, 2)).toEqual(['People', 'Content'])
+    // a person hides a widget for themselves (remembered in this browser)
+    await page.locator('[data-customize]').click()
+    await page.getByRole('checkbox', { name: 'Your drafts' }).uncheck({ force: true })
+    await page.getByRole('button', { name: 'Done' }).click()
+    await page.reload()
+    await page.locator('[data-widget="activity"]').waitFor()
+    expect(await page.locator('[data-widget="drafts"]').count()).toBe(0)
+    await page.locator('[data-customize]').click()
+    await page.getByRole('checkbox', { name: 'Your drafts' }).check({ force: true })
+    await page.getByRole('button', { name: 'Done' }).click()
+    await page.locator('[data-widget="drafts"]').waitFor()
   })
 
   it('switches the admin\'s language, apart from the content, English where a translation lacks text', async () => {

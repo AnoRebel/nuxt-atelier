@@ -11,6 +11,7 @@
 //       tours: { auto: false },                         // guided tours from the account menu only (false: none)
 //       dashboard: ['drafts', 'activity'],              // the dashboard's widgets, in order
 //       navigation: { groups: ['Shop', 'Content'] },    // the navigation's groups first, in this order
+//       inspector: ['status', 'comments', 'history'],    // the entry inspector's sections, in order
 //     },
 //   })
 import type { Appearance } from './appearance'
@@ -27,10 +28,14 @@ interface AdminBranding {
   language?: string
   /** The dashboard's widgets, in order (default: all). */
   dashboard?: DashboardWidget[]
+  /** The entry inspector's sections, in order (default: all). */
+  inspector?: InspectorSection[]
   /** The navigation's groups (labels) listed first, in this order; the others after, as they come. */
   navigation?: { groups?: string[] }
 }
 
+export const INSPECTOR_SECTIONS = ['status', 'schedule', 'seo', 'comments', 'history'] as const
+export type InspectorSection = typeof INSPECTOR_SECTIONS[number]
 export const DASHBOARD_WIDGETS = ['drafts', 'scheduled', 'activity', 'shortcuts'] as const
 export type DashboardWidget = typeof DASHBOARD_WIDGETS[number]
 
@@ -46,5 +51,6 @@ export function useBranding() {
     language: config.atelierAdmin?.language,
     dashboard: (config.atelierAdmin?.dashboard ?? DASHBOARD_WIDGETS).filter(w => DASHBOARD_WIDGETS.includes(w)),
     groups: config.atelierAdmin?.navigation?.groups ?? [],
+    inspector: (config.atelierAdmin?.inspector ?? INSPECTOR_SECTIONS).filter(s => INSPECTOR_SECTIONS.includes(s)),
   }))
 }

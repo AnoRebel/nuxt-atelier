@@ -70,8 +70,11 @@ export function useAtelierCollection(name: MaybeRefOrGetter<string>, initial: Pa
       return
     const saved = readView(storageKey())
     const columns = saved?.columns?.filter(c => c in t.fields)
-    if (saved?.sort && !initial.sort && (saved.sort.replace(/^-/, '') in t.fields || /^-?_(?:created|updated)At$/.test(saved.sort)))
-      state.sort = saved.sort
+    // the viewer's last sort, else the type's `admin.sort`
+    const sortable = (s?: string): s is string => !!s && (s.replace(/^-/, '') in t.fields || /^-?_(?:created|updated)At$/.test(s))
+    const sort = [saved?.sort, t.admin?.sort].find(sortable)
+    if (sort && !initial.sort)
+      state.sort = sort
     state.view = saved?.view ?? state.view
     state.pageSize = initial.pageSize ?? saved?.pageSize ?? state.pageSize
     state.columns = columns?.length ? columns : t.admin?.columns ?? [titleField(t)].filter((k): k is string => !!k)

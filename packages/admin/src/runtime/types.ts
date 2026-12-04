@@ -23,7 +23,7 @@ interface ContentType {
   adapter?: string
   /** An adapter-served type's block types: the ones the editor offers. */
   blockTypes?: string[]
-  admin?: { icon?: string, group?: string, columns?: string[] }
+  admin?: { icon?: string, group?: string, columns?: string[], sort?: string }
 }
 export interface CollectionType extends ContentType { labels?: { singular?: string, plural?: string } }
 export interface SingletonType extends ContentType { label?: string }

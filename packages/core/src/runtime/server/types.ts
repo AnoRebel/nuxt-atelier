@@ -44,7 +44,8 @@ export interface CollectionDefinition {
    * it, every save is published at once. Every type keeps a revision history either way.
    */
   versioned?: boolean
-  admin?: { icon?: string, group?: string, columns?: string[] }
+  /** The admin's look for this type: its icon, its navigation group, its list's columns and default sort (a field, `-` first for descending, or `_createdAt` / `_updatedAt`). */
+  admin?: { icon?: string, group?: string, columns?: string[], sort?: string }
   /** With several `sites`: entries belong to one site (the default), or every site shares them. */
   scope?: 'site' | 'shared'
   /**
