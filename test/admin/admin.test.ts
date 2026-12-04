@@ -45,6 +45,11 @@ describe('admin', async () => {
     await page.goto(url('/admin/collections/posts'))
     await page.getByRole('link', { name: 'Hello world' }).waitFor()
     expect(await page.getByRole('row').filter({ hasText: 'Hello world' }).textContent()).toContain('Draft')
+    // by publish state: a draft is under Draft, not under Published
+    await page.getByRole('radio', { name: 'Published' }).check({ force: true })
+    await page.getByText('No matches').waitFor()
+    await page.getByRole('radio', { name: 'Draft' }).check({ force: true })
+    await page.getByRole('link', { name: 'Hello world' }).waitFor()
   })
 
   async function signIn() {

@@ -26,6 +26,7 @@ const TOURS: Record<TourName, [string, string][]> = {
   list: [
     ['new', '[data-tour="new"]'],
     ['search', '.app-search'],
+    ['status', '[data-tour="status"]'],
     ['columns', '[data-tour="columns"]'],
     ['select', '.app-list-table tbody tr[aria-selected] td:first-child'],
   ],

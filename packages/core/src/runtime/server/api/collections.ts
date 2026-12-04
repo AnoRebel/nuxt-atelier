@@ -49,6 +49,7 @@ const ListParams = v.object({
   depth: count('depth'),
   draft: v.optional(v.string()),
   locale: v.optional(v.string()),
+  status: v.optional(v.picklist(['draft', 'published', 'changed'], 'status: expected draft, published or changed')),
 })
 const publishFlag = v.optional(v.boolean('publish: expected true or false'))
 const Create = v.object({ data: v.record(v.string(), v.unknown()), publish: publishFlag, locale: v.optional(v.string('locale: expected a locale code')) })

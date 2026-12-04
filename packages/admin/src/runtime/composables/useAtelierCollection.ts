@@ -19,6 +19,8 @@ export interface ListState {
   columns: string[]
   /** Localized collections: the locale whose versions are listed (the default locale when unset). */
   locale?: string
+  /** Versioned collections: only drafts never published, published as they are, or changed since. */
+  status?: 'draft' | 'published' | 'changed'
 }
 
 export interface BulkResult { succeeded: string[], failed: { id: string, error: AdminApiError }[] }
@@ -74,7 +76,7 @@ export function useAtelierCollection(name: MaybeRefOrGetter<string>, initial: Pa
     if (type.value && columns.length)
       writeView(storageKey(), { columns, sort })
   }, { deep: true })
-  watch(() => [state.search, state.filter, state.sort, state.pageSize, state.locale], () => {
+  watch(() => [state.search, state.filter, state.sort, state.pageSize, state.locale, state.status], () => {
     state.page = 1
   })
 
@@ -87,6 +89,7 @@ export function useAtelierCollection(name: MaybeRefOrGetter<string>, initial: Pa
   const params = computed(() => ({
     draft: 'true',
     ...type.value?.localized && state.locale ? { locale: state.locale } : {},
+    ...type.value?.versioned && state.status ? { status: state.status } : {},
     sort: state.sort,
     limit: state.pageSize,
     offset: (state.page - 1) * state.pageSize,

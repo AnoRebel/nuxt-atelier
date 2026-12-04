@@ -11,7 +11,7 @@ import type { AtelierDriver } from './driver'
 import type { Db } from './entries'
 import type { ContentSchema, Stage } from './tables'
 import type { ListQuery } from './query'
-import { and, asc, eq, inArray, lt, lte, notInArray, or, sql } from 'drizzle-orm'
+import { and, asc, eq, exists, inArray, lt, lte, ne, notExists, notInArray, or, sql } from 'drizzle-orm'
 import { collapseShared, copyBlocks, replaceShared, resolveShared, SHARED_BLOCK, SHARED_BLOCKS, sharedRefs } from '../../shared/blocks'
 import { validateEntry } from '../../shared/fields'
 import { fallbackChain, resolveLocales } from '../../shared/locales'
@@ -122,7 +122,14 @@ export interface ListOptions extends ListQuery {
    * translated fields are filled from the fallback locales, as for `get`.
    */
   locale?: string
+  /**
+   * Drafts of a versioned collection: only those never published (`draft`), published as they are
+   * (`published`), or published with changes since (`changed`).
+   */
+  status?: EntryStatus
 }
+
+export type EntryStatus = 'draft' | 'published' | 'changed'
 
 export interface EntryList {
   items: Entry[]
@@ -576,6 +583,13 @@ export function createEntryStore(driver: AtelierDriver, schema: ContentSchema, o
 
     const read = async (q: Db, name: string, id: string) => (await readMany(q, name, [id])).get(id)
 
+    /** The condition on a draft's row for its publish state: never published, published as is, or changed since. */
+    function publishState(name: string, table: Db, status: EntryStatus) {
+      const live = tables[published(collectionTable(name))]
+      const row = (...also: unknown[]) => db.select({ one: sql`1` }).from(live).where(and(eq(live._id, table._id), ...also as never[]))
+      return status === 'draft' ? notExists(row()) : exists(row(status === 'published' ? eq(live._version, table._version) : ne(live._version, table._version)))
+    }
+
     /** The published version of each of these drafts that has one. */
     async function publishedVersions(q: Db, name: string, ids: string[]): Promise<Map<string, number>> {
       const table = tables[published(collectionTable(name))]
@@ -870,6 +884,7 @@ export function createEntryStore(driver: AtelierDriver, schema: ContentSchema, o
         ...options.createdBy === undefined ? [] : [eq(table._createdBy, options.createdBy)],
         ...definition.localized ? [eq(table._locale, options.locale ?? locales.default)] : [],
         ...scopedType(name) ? [eq(table._site, site.name)] : [],
+        ...stage === 'draft' && definition.versioned && options.status ? [publishState(name, table, options.status)] : [],
       ]
       const where = filters.length ? and(...filters) : undefined
       const keys = compileSort(context, options.sort)

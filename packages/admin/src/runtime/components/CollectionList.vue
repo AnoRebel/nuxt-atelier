@@ -10,7 +10,7 @@ import { useAtelierAdmin } from '../composables/useAtelierAdmin'
 import { useAtelierAdminSchema } from '../composables/useAtelierAdminSchema'
 import { useAtelierCollection } from '../composables/useAtelierCollection'
 import { humanize } from '../composables/useAtelierNavigation'
-import { Badge as CnBadge, Button as CnButton, Checkbox as CnCheckbox, Input as CnInput, Menu as CnMenu, Modal as CnModal, Pagination as CnPagination, Select as CnSelect, Skeleton as CnSkeleton } from '@crystal-neuo/vue'
+import { Badge as CnBadge, Button as CnButton, Checkbox as CnCheckbox, Input as CnInput, Menu as CnMenu, Modal as CnModal, Pagination as CnPagination, SegmentedControl as CnSegmentedControl, Select as CnSelect, Skeleton as CnSkeleton } from '@crystal-neuo/vue'
 import { useAdminToast } from '../toast'
 import Icon from './Icon'
 import NotFound from './NotFound.vue'
@@ -35,6 +35,14 @@ watch(() => list.entries.value, () => selection.value = new Set())
 const externalId = ref('')
 const openById = () => navigateTo(to('collections', props.name, externalId.value.trim()))
 
+// versioned collections: all entries, or one publish state
+const statusFilter = computed({ get: () => state.status ?? '', set: (v: string) => state.status = (v || undefined) as typeof state.status })
+const statusOptions = computed(() => [
+  { value: '', label: t('list.all') },
+  { value: 'draft', label: t('status.draft') },
+  { value: 'published', label: t('status.published') },
+  { value: 'changed', label: t('status.changed') },
+])
 const label = (key: string) => type.value?.fields[key]?.label ?? humanize(key)
 const title = computed(() => type.value?.labels?.plural ?? humanize(props.name))
 const selected = computed(() => list.entries.value.filter(e => selection.value.has(e.id)))
@@ -125,6 +133,15 @@ const bulk = computed(() => [
           <Icon name="search" />
         </template>
       </CnInput>
+      <CnSegmentedControl
+        v-if="type.versioned"
+        v-model="statusFilter"
+        :label="t('list.status')"
+        :options="statusOptions"
+        size="sm"
+        class="app-status-filter"
+        data-tour="status"
+      />
       <div class="app-row">
         <CnMenu
           v-if="selected.length"
@@ -244,7 +261,7 @@ const bulk = computed(() => [
                 <div class="app-empty">
                   <Icon name="files" />
                   <p class="app-empty__title">
-                    {{ state.search ? t('list.noMatches') : t('list.empty') }}
+                    {{ state.search || state.status ? t('list.noMatches') : t('list.empty') }}
                   </p>
                 </div>
               </td>

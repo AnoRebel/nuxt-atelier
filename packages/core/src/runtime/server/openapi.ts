@@ -140,6 +140,7 @@ export function openApiDocument(schema: ContentSchema, info: { title?: string, v
           param('cursor', 'The `next` of the previous page'),
           depth,
           draft,
+          ...definition.versioned ? [param('status', 'With `draft`: only drafts never published, published as they are, or changed since', { enum: ['draft', 'published', 'changed'] })] : [],
           ...locale,
         ],
         responses: { 200: json(ref(`${type}List`)), ...errors(400, 401, 403) },

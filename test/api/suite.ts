@@ -176,6 +176,20 @@ export function contentApiSuite(label: string, rootDir: string) {
       expect((await api(null, 'GET', '/dashboard')).status).toBe(401)
     })
 
+    it('lists drafts by publish state: never published, published as they are, changed since', async () => {
+      const never = await api('admin', 'POST', '/collections/notes', { data: { title: 'Never out', slug: 'state-never' } })
+      const live = await api('admin', 'POST', '/collections/notes', { publish: true, data: { title: 'Out as is', slug: 'state-live' } })
+      const edited = await api('admin', 'POST', '/collections/notes', { publish: true, data: { title: 'Out, then edited', slug: 'state-edited' } })
+      await api('admin', 'PATCH', `/collections/notes/${edited.body.id}`, { version: edited.body.version, data: { title: 'Out, edited since', slug: 'state-edited' } })
+      const ids = async (status: string) => (await api('admin', 'GET', `/collections/notes${q({ draft: 'true', status, filter: JSON.stringify({ slug: { contains: 'state-' } }) })}`)).body.items.map((e: { id: string }) => e.id)
+      expect(await ids('draft')).toEqual([never.body.id])
+      expect(await ids('published')).toEqual([live.body.id])
+      expect(await ids('changed')).toEqual([edited.body.id])
+      expect((await api('admin', 'GET', `/collections/notes${q({ draft: 'true', status: 'gone' })}`)).status).toBe(422)
+      for (const made of [never, live, edited])
+        await api('admin', 'DELETE', `/collections/notes/${made.body.id}`)
+    })
+
     it('searches published content: title matches first, drafts never, input as plain text', async () => {
       const doc = (text: string) => ({ type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text }] }] })
       const inBody = await api('admin', 'POST', '/collections/notes', { publish: true, data: { title: 'Spring', slug: 'spring', body: doc('Pruning the compost heap') } })
