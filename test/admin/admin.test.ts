@@ -292,6 +292,46 @@ describe('admin', async () => {
     await page.getByRole('row').filter({ hasText: 'Grace' }).waitFor()
   })
 
+  it('pages through a long list: first, previous, a page, next, last', async () => {
+    const page = await signIn()
+    await page.goto(url('/admin/collections/authors'))
+    // writes send the CSRF cookie's value back
+    const ids = await page.evaluate(async () => Promise.all(Array.from({ length: 23 }, async (_, i) => {
+      const csrf = decodeURIComponent(document.cookie.match(/atelier-csrf=([^;]+)/)?.[1] ?? '')
+      const response = await window.fetch('/api/_atelier/collections/authors', { method: 'POST', headers: { 'content-type': 'application/json', 'x-atelier-csrf': csrf }, body: JSON.stringify({ data: { name: `Paged ${String(i + 1).padStart(2, '0')}` } }) })
+      return (await response.json()).id as string
+    })))
+    await page.reload()
+    const pager = page.locator('[data-pager]')
+    await pager.getByRole('combobox', { name: 'Rows per page' }).selectOption('10')
+    const total = Number((await pager.getByText(/ of \d+$/).textContent())!.match(/of (\d+)/)![1])
+    const pages = Math.ceil(total / 10)
+    const range = (from: number) => `${from}–${Math.min(total, from + 9)} of ${total}`
+    await pager.getByText(range(1)).waitFor()
+    expect(await pager.getByRole('button', { name: 'First page' }).isDisabled()).toBe(true)
+    expect(await pager.getByRole('button', { name: 'Previous page' }).isDisabled()).toBe(true)
+    await pager.getByRole('button', { name: 'Next page' }).click()
+    await pager.getByText(range(11)).waitFor()
+    expect(await pager.getByRole('button', { name: 'Page 2' }).getAttribute('aria-current')).toBe('page')
+    await pager.getByRole('button', { name: 'Last page' }).click()
+    await pager.getByText(range((pages - 1) * 10 + 1)).waitFor()
+    expect(await pager.getByRole('button', { name: 'Next page' }).isDisabled()).toBe(true)
+    expect(await pager.getByRole('button', { name: 'Last page' }).isDisabled()).toBe(true)
+    await pager.getByRole('button', { name: 'Previous page' }).click()
+    await pager.getByText(range((pages - 2) * 10 + 1)).waitFor()
+    await pager.getByRole('button', { name: 'First page' }).click()
+    await pager.getByText(range(1)).waitFor()
+    await pager.getByRole('button', { name: 'Page 3' }).click()
+    await pager.getByText(range(21)).waitFor()
+    expect(await page.locator('.app-list-table tbody tr[aria-selected]').count()).toBe(Math.min(10, total - 20))
+
+    await page.evaluate(async (ids) => {
+      const csrf = decodeURIComponent(document.cookie.match(/atelier-csrf=([^;]+)/)?.[1] ?? '')
+      await Promise.all(ids.map(id => window.fetch(`/api/_atelier/collections/authors/${id}`, { method: 'DELETE', headers: { 'x-atelier-csrf': csrf } })))
+    }, ids)
+    expect(ids.every(Boolean)).toBe(true)
+  })
+
   it('shows failed jobs on the dashboard, with a retry, and the user\'s drafts', async () => {
     await fetch('/api/test/explode', { method: 'POST' })
     const page = await signIn()

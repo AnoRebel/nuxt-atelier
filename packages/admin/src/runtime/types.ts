@@ -40,6 +40,8 @@ export interface AdminSchema {
   /** With several sites: the one the admin works on, and the ones the user may switch to. */
   site?: string
   sites?: { name: string, label: string }[]
+  /** The most entries one page may hold (`limits.maxPageSize`). */
+  maxPageSize?: number
 }
 
 export interface AdminUser { id: string, email: string, name?: string | null, role: string }

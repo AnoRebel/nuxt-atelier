@@ -383,11 +383,9 @@ button:not(:disabled),
   gap: var(--space-2);
   flex-wrap: wrap;
 }
+/* a row of fields (crystal-neuo's `cn-field-row`): bottoms line up, so a button sits level with labelled inputs */
 .app-page__toolbar {
-  display: flex;
-  align-items: end;
   gap: var(--space-2);
-  flex-wrap: wrap;
 }
 
 /* ---------------------------------------------------------------- public and auth frames */
@@ -1536,9 +1534,6 @@ button:not(:disabled),
   flex: 1 1 12rem;
   max-inline-size: 28rem;
 }
-.app-page__toolbar {
-  align-items: center;
-}
 .app-list-table time {
   color: var(--content-secondary);
   white-space: nowrap;
@@ -1849,9 +1844,6 @@ button:not(:disabled),
   gap: var(--space-2);
   margin: 0;
   font-size: var(--type-body-sm);
-}
-.app-submissions__toolbar {
-  align-items: end;
 }
 
 /* search engines: the settings, and beside them (wide) the robots.txt they make */

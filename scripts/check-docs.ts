@@ -33,6 +33,8 @@ const GUIDES: Record<string, [file: string, mentions: string]> = {
   forbidden: [guide('3.users-and-roles'), 'role'],
   // entries
   list: [guide('2.the-admin'), '## Lists'],
+  pager: [guide('2.the-admin'), 'rows per page'],
+  tour: [guide('2.the-admin'), 'tour'],
   entry: [guide('2.the-admin'), '## Editing'],
   history: [guide('5.drafts-and-publishing'), '## Earlier versions'],
   schedule: [guide('5.drafts-and-publishing'), 'schedule'],

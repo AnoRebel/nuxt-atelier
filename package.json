@@ -96,9 +96,9 @@
         "@tanstack/vue-query": "5.105.0",
         "@tanstack/vue-form": "1.33.5",
         "@iconify-json/lucide": "1.2.148",
-        "@crystal-neuo/css": "4.5.0",
-        "@crystal-neuo/tokens": "4.5.0",
-        "@crystal-neuo/vue": "4.5.0",
+        "@crystal-neuo/css": "4.6.0",
+        "@crystal-neuo/tokens": "4.6.0",
+        "@crystal-neuo/vue": "4.6.0",
         "driver.js": "1.14.0"
       },
       "seo": {

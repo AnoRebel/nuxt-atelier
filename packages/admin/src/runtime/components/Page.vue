@@ -72,7 +72,7 @@ const { t } = useAdminI18n()
     </div>
     <div
       v-if="$slots.toolbar"
-      class="app-page__toolbar"
+      class="app-page__toolbar cn-field-row"
     >
       <slot name="toolbar" />
     </div>

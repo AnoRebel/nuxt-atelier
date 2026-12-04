@@ -74,7 +74,7 @@ const choose = (item: MediaItem) => props.picking ? emit('choose', item) : (open
       @dragleave="dragging = false"
       @drop.prevent="onDrop"
     >
-      <div class="app-page__toolbar">
+      <div class="app-page__toolbar cn-field-row">
         <CnInput
           v-model="state.search"
           type="search"

@@ -73,7 +73,7 @@ async function erase() {
     >
       {{ t('forms.submissions') }} <span v-if="page.data.value">({{ page.data.value.total }})</span>
     </h2>
-    <div class="app-page__toolbar app-submissions__toolbar">
+    <div class="app-page__toolbar cn-field-row">
       <CnInput
         v-model="q"
         type="search"

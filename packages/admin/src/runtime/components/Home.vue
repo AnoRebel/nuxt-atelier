@@ -50,7 +50,8 @@ watch(hidden, (list) => {
   }
 })
 const customizing = ref(false)
-const choices = computed(() => branding.value.dashboard)
+// recent activity is only for administrators: not offered to the others
+const choices = computed(() => branding.value.dashboard.filter(w => w !== 'activity' || dashboard.value?.activity))
 const setShown = (name: DashboardWidget, on: boolean) => hidden.value = on ? hidden.value.filter(w => w !== name) : [...hidden.value, name]
 const widgets = computed(() => branding.value.dashboard.filter(w => !hidden.value.includes(w)))
 const shown = (name: DashboardWidget) => widgets.value.includes(name)

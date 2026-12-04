@@ -1,12 +1,13 @@
 // What the admin builds itself from: the content types the caller may read, with their fields (validators
 // left out, fields the caller can't read removed), what the caller may do with each, the blocks, the
-// locales and the admin areas the caller manages (with the role names, to those who manage users or roles).
+// locales, the admin areas the caller manages (with the role names, to those who manage users or roles), and
+// the most entries a page may hold.
 //   GET /api/_atelier/schema
 import type { Capability, ContentAction } from '../../shared/policy'
 import { defineEventHandler } from 'nuxt/server'
 import { serialiseFields } from '../../shared/fields'
 import { adapterTypes } from '../content-adapters'
-import { caller } from '../content-access'
+import { caller, limits } from '../content-access'
 import { apiError } from '../errors'
 import { ADMIN_ROLE } from '../../shared/policy'
 import { atelierSites, siteLocales, useAtelierAuth, useAtelierRoles, useAtelierSchema, useAtelierSiteRoles } from '../index'
@@ -96,5 +97,6 @@ export default defineEventHandler(async (event) => {
       .map(([name, definition]) => ({ ...type(name, definition), ...definition.label ? { label: definition.label } : {} }))
       .concat(served.filter(t => t.kind === 'singleton').map(t => t.type) as never[]),
     blocks: json(blocks),
+    maxPageSize: limits().maxPageSize,
   }
 })
