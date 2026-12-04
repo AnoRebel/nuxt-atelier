@@ -442,6 +442,33 @@ describe('admin', async () => {
     expect(await (await fetch('/robots.txt')).text()).not.toContain('GPTBot')
   })
 
+  it('previews a draft over the admin and in a new tab, and shares it with a link that expires', async () => {
+    const page = await signIn()
+    await page.goto(url('/admin/collections/articles/new'))
+    expect(await page.locator('[data-preview]').count()).toBe(0) // nothing saved yet: no address
+    await page.getByLabel('Title *').fill('Preview me')
+    await page.getByLabel('Slug *').fill('preview-me')
+    await page.getByRole('button', { name: 'Save', exact: true }).click()
+    await page.waitForURL(/\/admin\/collections\/articles\/(?!new)[^/]+$/)
+    expect(await page.locator('[data-preview-new-tab]').getAttribute('href')).toBe('/articles/preview-me?_atelier=preview')
+    expect(await page.locator('[data-preview-new-tab]').getAttribute('target')).toBe('_blank')
+
+    await page.getByLabel('Excerpt').fill('Not saved yet')
+    await page.locator('[data-preview]').click()
+    const preview = page.getByRole('dialog', { name: 'Preview of the draft' })
+    expect(await preview.locator('[data-preview-frame]').getAttribute('src')).toBe('/articles/preview-me?_atelier=preview')
+    await preview.getByText('This shows the last saved draft').waitFor()
+    // narrower, as on a phone
+    await preview.getByRole('radio', { name: 'Phone' }).check()
+    await expect.poll(() => preview.locator('[data-preview-frame]').evaluate(f => f.getBoundingClientRect().width)).toBe(390)
+    // a link for someone who doesn't sign in
+    await preview.locator('[data-preview-share]').getByRole('combobox').selectOption('168')
+    await preview.getByRole('button', { name: 'Share a preview link' }).click()
+    const link = await preview.locator('[data-preview-link]').locator('input').or(preview.locator('input[data-preview-link]')).first().inputValue()
+    expect(link).toMatch(/\/articles\/preview-me\?_atelier_preview=[\w.-]+$/)
+    expect(await preview.locator('[data-preview-tab]').getAttribute('href')).toBe('/articles/preview-me?_atelier=preview')
+  })
+
   it('previews a routable entry in search results and shares, with advice that never blocks saving', async () => {
     const page = await signIn()
     await page.goto(url('/admin/collections/articles/new'))

@@ -37,6 +37,7 @@ const TOURS: Record<TourName, [string, string][]> = {
     ['publish', '[data-tour="publish"]'],
     ['details', '.app-inspector-toggle'],
     ['more', '[data-more]'],
+    ['draft', '[data-preview]'],
     ['preview', '[data-visual-editor]'],
   ],
 }

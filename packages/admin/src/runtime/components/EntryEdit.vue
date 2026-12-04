@@ -19,6 +19,7 @@ import { useBranding } from '../branding'
 import Icon from './Icon'
 import { useAdminToast } from '../toast'
 import CommentsPanel from './CommentsPanel.vue'
+import EntryPreview, { previewUrl } from './EntryPreview.vue'
 import RevisionHistory from './RevisionHistory.vue'
 import ScheduleSection from './ScheduleSection.vue'
 import FieldInput from './FieldInput.vue'
@@ -98,6 +99,9 @@ provide('atelier-entry', computed(() => type.value ? { type: props.name, locale:
 const aiOn = ai ? ai.enabled() : ref(false)
 // the visual editor, when @nuxt-atelier/editor is installed
 const visualEditor = !!useRuntimeConfig().public.atelierEditor
+// the draft on its own address: over the admin, or in a new tab (seeing drafts takes the right to edit them)
+const previewPath = computed(() => type.value?.routable && type.value.can.update && !edit.isNew.value ? edit.entry.value?.path ?? null : null)
+const previewing = ref(false)
 function applySeo(value: { title: string, description: string }) {
   form.setFieldValue('seo.title' as never, value.title as never)
   form.setFieldValue('seo.description' as never, value.description as never)
@@ -256,6 +260,32 @@ async function remove() {
         <Icon name="eye" />
         <span class="cn-button__label">{{ t('editor.open') }}</span>
       </NuxtLink>
+      <span
+        v-if="previewPath"
+        class="app-preview-buttons"
+      >
+        <CnButton
+          variant="ghost"
+          class="app-preview-open"
+          :title="t('preview.open')"
+          data-preview
+          @click="previewing = true"
+        >
+          <Icon name="monitor" />
+          <span class="cn-button__label">{{ t('preview.open') }}</span>
+        </CnButton>
+        <a
+          :href="previewUrl(previewPath)"
+          target="_blank"
+          rel="noopener"
+          class="cn-button cn-button--ghost cn-button--size-md app-preview-tab"
+          :title="t('preview.newTab')"
+          :aria-label="t('preview.newTab')"
+          data-preview-new-tab
+        >
+          <Icon name="external-link" />
+        </a>
+      </span>
       <CnButton
         v-if="canSave && !edit.loading.value"
         type="submit"
@@ -514,6 +544,15 @@ async function remove() {
       </aside>
     </div>
 
+    <EntryPreview
+      v-if="previewPath"
+      :id="kind === 'collection' ? id : undefined"
+      v-model:open="previewing"
+      :type="name"
+      :path="previewPath"
+      :dirty="dirty"
+      :can-share="type.can.update"
+    />
     <CnDialog
       v-model:open="leaveOpen"
       :title="t('entry.leaveTitle')"
