@@ -101,6 +101,8 @@ const account = computed(() => [
   { separator: true as const },
   { label: t('nav.signOut'), onSelect: () => signOut.mutate() },
 ])
+// the account menu's actions in the command palette too
+const commands = computed(() => account.value.filter((a): a is Extract<typeof a, { label: string }> => 'label' in a))
 </script>
 
 <template>
@@ -295,7 +297,10 @@ const account = computed(() => [
       </main>
     </div>
 
-    <GlobalSearch v-model:open="searching" />
+    <GlobalSearch
+      v-model:open="searching"
+      :actions="commands"
+    />
     <CnDrawer
       v-model:open="drawerOpen"
       :title="t('nav.title')"

@@ -405,6 +405,15 @@ describe('admin', async () => {
     await dialog.getByRole('option').filter({ hasText: 'Search engines' }).waitFor()
     await page.keyboard.press('Enter')
     await page.getByRole('heading', { name: 'Search engines' }).waitFor()
+    // commands: a new entry, and the shell's actions
+    await page.keyboard.press('Control+k')
+    await dialog.getByRole('combobox').fill('new post')
+    await dialog.getByRole('option', { name: /^New post/ }).click()
+    await page.waitForURL(/\/admin\/collections\/posts\/new$/)
+    await page.keyboard.press('Control+k')
+    await dialog.getByRole('combobox').fill('appearance')
+    await dialog.getByRole('option', { name: /^Appearance/ }).click()
+    await page.getByRole('dialog', { name: 'Appearance' }).waitFor()
 
     // Rita (a reviewer: posts only) finds posts, not authors or users
     const rita = await createPage(url('/admin'))

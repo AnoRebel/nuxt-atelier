@@ -1,5 +1,6 @@
-<!-- The admin's global search (Ctrl+K or ⌘K): entries, singletons and users the user may see, and the
-     admin's own pages, as they type; arrows move, Enter opens. -->
+<!-- The admin's command palette (Ctrl+K or ⌘K): entries, singletons and users the user may see, the admin's
+     own pages, and actions (new entries, and the shell's: appearance, tour, sign out); arrows move, Enter
+     opens. Empty, it lists the pages and actions. -->
 <script setup lang="ts">
 import type { GlobalSearchResult } from '../composables/useAtelierGlobalSearch'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
@@ -8,11 +9,13 @@ import { navigateTo } from '#imports'
 import { useAtelierAdmin } from '../composables/useAtelierAdmin'
 import { useAtelierAdminSchema } from '../composables/useAtelierAdminSchema'
 import { useAtelierGlobalSearch } from '../composables/useAtelierGlobalSearch'
-import { humanize, useAtelierNavigation } from '../composables/useAtelierNavigation'
+import { humanize, singularLabel, useAtelierNavigation } from '../composables/useAtelierNavigation'
 import { Modal as CnModal } from '@crystal-neuo/vue'
 import { useAdminI18n } from '../i18n'
 
 const open = defineModel<boolean>('open', { default: false })
+/** The shell's actions offered too, e.g. Appearance and Sign out. */
+const props = defineProps<{ actions?: { label: string, onSelect: () => void }[] }>()
 const { t } = useAdminI18n()
 const { to } = useAtelierAdmin()
 const { schema } = useAtelierAdminSchema()
@@ -25,11 +28,16 @@ const input = ref<HTMLInputElement | null>(null)
 const aiOn = ai ? ai.enabled() : ref(false)
 const asking = ref<string | null>(null)
 
-interface Option { key: string, kind: GlobalSearchResult['kind'] | 'page' | 'assistant', title: string, detail?: string, to: string }
+interface Option { key: string, kind: GlobalSearchResult['kind'] | 'page' | 'assistant' | 'action', title: string, detail?: string, to: string, run?: () => void }
 const typeLabel = (name: string) => schema.value?.collections.find(c => c.name === name)?.labels?.plural ?? humanize(name)
 const options = computed<Option[]>(() => {
   const needle = text.value.trim().toLowerCase()
-  const pages = needle ? items.value.filter(i => i.label.toLowerCase().includes(needle)).map(i => ({ key: `page:${i.to}`, kind: 'page' as const, title: i.label, to: i.to })) : []
+  const matches = (label: string) => !needle || label.toLowerCase().includes(needle)
+  const pages = items.value.filter(i => matches(i.label)).map(i => ({ key: `page:${i.to}`, kind: 'page' as const, title: i.label, to: i.to }))
+  const actions: Option[] = [
+    ...(schema.value?.collections ?? []).filter(c => c.can.create && !c.adapter).map(c => ({ key: `new:${c.name}`, kind: 'action' as const, title: t('globalSearch.new', { type: singularLabel(c).toLowerCase() }), to: to('collections', c.name, 'new') })),
+    ...(props.actions ?? []).map(a => ({ key: `action:${a.label}`, kind: 'action' as const, title: a.label, to: '', run: a.onSelect })),
+  ].filter(a => matches(a.title))
   const found = results.value.flatMap((r): Option[] => {
     if (r.kind === 'entry')
       return [{ key: `entry:${r.type}:${r.id}`, kind: r.kind, title: r.title || t('common.untitled'), detail: [typeLabel(r.type!), r.detail?.toUpperCase()].filter(Boolean).join(' · '), to: to('collections', r.type!, r.id) }]
@@ -42,7 +50,7 @@ const options = computed<Option[]>(() => {
     return []
   })
   const assistant = aiOn.value && text.value.trim().length > 2 ? [{ key: 'assistant', kind: 'assistant' as const, title: t('ai.ask', { request: text.value.trim() }), to: '' }] : []
-  return [...pages, ...found, ...assistant]
+  return needle ? [...pages, ...found, ...actions, ...assistant] : [...pages, ...actions]
 })
 watch(options, () => active.value = 0)
 watch(open, async (isOpen) => {
@@ -62,7 +70,10 @@ async function choose(option: Option | undefined) {
     return
   }
   open.value = false
-  await navigateTo(option.to)
+  if (option.run)
+    option.run()
+  else
+    await navigateTo(option.to)
 }
 function onKey(e: KeyboardEvent) {
   if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
@@ -143,12 +154,6 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onShortcut))
         role="status"
       >
         {{ t('globalSearch.empty') }}
-      </p>
-      <p
-        v-else-if="!text.trim()"
-        class="app-muted"
-      >
-        {{ t('globalSearch.hint') }}
       </p>
     </div>
   </CnModal>
