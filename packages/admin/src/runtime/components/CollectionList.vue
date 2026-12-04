@@ -18,7 +18,7 @@ import Page from './Page.vue'
 import { useAdminI18n } from '../i18n'
 
 const props = defineProps<{ name: string }>()
-const { t } = useAdminI18n()
+const { t, ago, full } = useAdminI18n()
 const { to } = useAtelierAdmin()
 const toast = useAdminToast()
 const list = useAtelierCollection(() => props.name)
@@ -115,10 +115,15 @@ const bulk = computed(() => [
       />
       <CnInput
         v-model="state.search"
-        :label="t('list.search')"
         type="search"
-        :placeholder="t('list.search')"
-      />
+        :aria-label="t('list.search')"
+        :placeholder="t('list.searchIn', { type: title.toLowerCase() })"
+        class="app-search"
+      >
+        <template #start>
+          <Icon name="search" />
+        </template>
+      </CnInput>
       <div class="app-row">
         <CnMenu
           v-if="selected.length"
@@ -134,6 +139,7 @@ const bulk = computed(() => [
           variant="secondary"
           @click="columnsOpen = true"
         >
+          <Icon name="columns-3" />
           {{ t('list.columns') }}
         </CnButton>
       </div>
@@ -162,7 +168,7 @@ const bulk = computed(() => [
     </form>
     <template v-else>
       <div class="app-table-wrap">
-        <table class="cn-table">
+        <table class="cn-table app-list-table">
           <caption class="sr-only">
             {{ title }}
           </caption>
@@ -258,6 +264,8 @@ const bulk = computed(() => [
               <td
                 v-for="(key, i) in state.columns"
                 :key="key"
+                :data-label="i === 0 ? undefined : label(key)"
+                :class="{ 'app-list-table__title': i === 0 }"
               >
                 <NuxtLink
                   v-if="i === 0"
@@ -269,7 +277,7 @@ const bulk = computed(() => [
                   {{ text(entry.data[key]) }}
                 </template>
               </td>
-              <td>
+              <td :data-label="t('list.status')">
                 <CnBadge
                   :variant="status(entry).variant"
                   size="sm"
@@ -277,8 +285,11 @@ const bulk = computed(() => [
                   {{ status(entry).label }}
                 </CnBadge>
               </td>
-              <td>
-                <time :datetime="entry.updatedAt">{{ new Date(entry.updatedAt).toLocaleString() }}</time>
+              <td :data-label="t('list.updated')">
+                <time
+                  :datetime="entry.updatedAt"
+                  :title="full(entry.updatedAt)"
+                >{{ ago(entry.updatedAt) }}</time>
               </td>
             </tr>
           </tbody>

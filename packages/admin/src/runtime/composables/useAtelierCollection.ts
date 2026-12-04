@@ -33,17 +33,47 @@ export function titleField(type: CollectionType | undefined): string | undefined
   return ['title', 'name', 'label'].find(k => k in type.fields) ?? keys.find(k => TEXT.has(type.fields[k]!.type))
 }
 
+interface View { columns?: string[], sort?: string }
+function readView(key: string): View | undefined {
+  try {
+    const view = JSON.parse(globalThis.localStorage?.getItem(key) ?? 'null') as View | null
+    return view && typeof view === 'object' ? { columns: Array.isArray(view.columns) ? view.columns.filter(c => typeof c === 'string') : undefined, sort: typeof view.sort === 'string' ? view.sort : undefined } : undefined
+  }
+  catch {
+    return undefined // unreadable: the defaults
+  }
+}
+function writeView(key: string, view: View) {
+  try {
+    globalThis.localStorage?.setItem(key, JSON.stringify(view))
+  }
+  catch {
+    // storage full or blocked: the view just isn't remembered
+  }
+}
+
 export function useAtelierCollection(name: MaybeRefOrGetter<string>, initial: Partial<ListState> = {}) {
   const client = useQueryClient()
   const { schema } = useAtelierAdminSchema()
   const type = computed(() => schema.value?.collections.find(c => c.name === toValue(name)))
   const state = reactive<ListState>({ page: 1, pageSize: 25, sort: '-_updatedAt', search: '', columns: [], ...initial })
 
-  // default columns: the type's `admin.columns`, else its title field
+  // the viewer's last columns and sort for this collection (this browser), else the type's `admin.columns`,
+  // else its title field
+  const storageKey = () => `atelier-admin-list:${toValue(name)}`
   watch(type, (t) => {
-    if (t && !state.columns.length)
-      state.columns = t.admin?.columns ?? [titleField(t)].filter((k): k is string => !!k)
+    if (!t || state.columns.length)
+      return
+    const saved = readView(storageKey())
+    const columns = saved?.columns?.filter(c => c in t.fields)
+    if (saved?.sort && !initial.sort && (saved.sort.replace(/^-/, '') in t.fields || /^-?_(?:created|updated)At$/.test(saved.sort)))
+      state.sort = saved.sort
+    state.columns = columns?.length ? columns : t.admin?.columns ?? [titleField(t)].filter((k): k is string => !!k)
   }, { immediate: true })
+  watch(() => [state.columns, state.sort] as const, ([columns, sort]) => {
+    if (type.value && columns.length)
+      writeView(storageKey(), { columns, sort })
+  }, { deep: true })
   watch(() => [state.search, state.filter, state.sort, state.pageSize, state.locale], () => {
     state.page = 1
   })

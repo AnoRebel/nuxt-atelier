@@ -5,6 +5,7 @@
 // language shows in English.
 import { computed, ref } from 'vue'
 import languages from '#atelier-admin-languages'
+import { ago } from '../time'
 import en from './en'
 
 type Messages = Record<string, string>
@@ -67,6 +68,10 @@ const fill = (text: string, params?: Record<string, unknown>) =>
 
 export function useAdminI18n() {
   return {
+    /** A date and time relative to now, in the admin's language. */
+    ago: (iso: string) => ago(iso, current.value),
+    /** A date and time in full, in the admin's language. */
+    full: (iso: string) => new Date(iso).toLocaleString(current.value),
     /** The interface text for `key`, in the admin's language (English when it lacks one). */
     t: (key: string, params?: Record<string, unknown>) => fill(loaded.value[current.value]?.[key] ?? loaded.value.en?.[key] ?? key, params),
     language: computed(() => current.value),

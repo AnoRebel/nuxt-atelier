@@ -1,6 +1,7 @@
 <!-- The admin home: pending migrations, failed jobs (with retry), the user's drafts, upcoming schedules,
      recent activity, and the content types. Replace it with app/atelier-admin/Home.vue. -->
 <script setup lang="ts">
+import type { Dashboard } from '../composables/useAtelierDashboard'
 import type { AdminApiError, AdminUser } from '../types'
 import { useQuery } from '@tanstack/vue-query'
 import { computed } from 'vue'
@@ -17,7 +18,7 @@ import Icon from './Icon'
 import Page from './Page.vue'
 import { useAdminI18n } from '../i18n'
 
-const { t } = useAdminI18n()
+const { t, ago, full } = useAdminI18n()
 
 const { to } = useAtelierAdmin()
 const { items } = useAtelierNavigation()
@@ -32,9 +33,17 @@ const entryTitle = (type: string, data: Record<string, unknown>) => {
   const key = titleField(schema.value?.collections.find(c => c.name === type))
   return String((key && data[key]) || t('common.untitled'))
 }
-const when = (iso: string) => new Date(iso).toLocaleString()
 const link = (type: string, id: string, singleton = false) => singleton ? to('singletons', type) : to('collections', type, id)
 const failed = computed(() => dashboard.value?.failedJobs ?? [])
+// back-to-back repeats (the same action by the same person on the same thing) as one line, with a count
+const activity = computed(() => (dashboard.value?.activity ?? []).reduce<{ item: NonNullable<Dashboard['activity']>[number], count: number }[]>((runs, a) => {
+  const last = runs.at(-1)?.item
+  if (last && last.action === a.action && last.actorId === a.actorId && last.target?.type === a.target?.type && last.target?.id === a.target?.id)
+    runs.at(-1)!.count++
+  else
+    runs.push({ item: a, count: 1 })
+  return runs
+}, []))
 
 // recent activity in words: what happened ("Post published"), and who did it, from the users list
 const people = useQuery({
@@ -116,7 +125,7 @@ async function retryJob(id: string) {
             >
               <td><code>{{ job.name }}</code></td>
               <td>{{ job.lastError ?? '—' }}</td>
-              <td>{{ when(job.runAt) }} ({{ t('home.tries', { count: job.attempts }) }})</td>
+              <td>{{ full(job.runAt) }} ({{ t('home.tries', { count: job.attempts }) }})</td>
               <td class="app-actions-cell">
                 <CnButton
                   size="sm"
@@ -152,7 +161,10 @@ async function retryJob(id: string) {
             <NuxtLink :to="link(d.type, d.id)">
               {{ entryTitle(d.type, d.data) }}
             </NuxtLink>
-            <span class="app-muted"> · {{ typeLabel(d.type) }} · {{ when(d.updatedAt) }}</span>
+            <span class="app-muted"> · {{ typeLabel(d.type) }} · <time
+              :datetime="d.updatedAt"
+              :title="full(d.updatedAt)"
+            >{{ ago(d.updatedAt) }}</time></span>
             <CnBadge
               v-if="d.publishedVersion !== null"
               variant="warning"
@@ -194,7 +206,10 @@ async function retryJob(id: string) {
             <NuxtLink :to="link(s.type, s.id, s.singleton)">
               {{ typeLabel(s.type) }}{{ s.singleton ? '' : ` · ${s.id}` }}
             </NuxtLink>
-            <span class="app-muted"> · {{ when(s.runAt) }}</span>
+            <span class="app-muted"> · <time
+              :datetime="s.runAt"
+              :title="full(s.runAt)"
+            >{{ ago(s.runAt) }}</time></span>
           </li>
         </ul>
         <p
@@ -214,19 +229,25 @@ async function retryJob(id: string) {
           {{ t('home.activity') }}
         </h2>
         <ul
-          v-if="dashboard.activity.length"
+          v-if="activity.length"
           class="app-list"
         >
           <li
-            v-for="a in dashboard.activity"
+            v-for="{ item: a, count } in activity"
             :key="a.id"
           >
-            {{ happened(a) }}
+            {{ happened(a) }}<span
+              v-if="count > 1"
+              class="app-muted"
+            > ×{{ count }}</span>
             <span
               v-if="actor(a.actorId)"
               class="app-muted"
             > · {{ t('home.by', { name: actor(a.actorId) }) }}</span>
-            <span class="app-muted"> · {{ when(a.at) }}</span>
+            <span class="app-muted"> · <time
+              :datetime="a.at"
+              :title="full(a.at)"
+            >{{ ago(a.at) }}</time></span>
           </li>
         </ul>
         <p

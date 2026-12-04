@@ -126,6 +126,7 @@ export default {
   'status.unpublishedChanges': 'Unpublished changes',
   'list.new': 'New',
   'list.search': 'Search',
+  'list.searchIn': 'Search {type}…',
   'list.columns': 'Columns',
   'list.selectAll': 'Select all',
   'list.select': 'Select',
