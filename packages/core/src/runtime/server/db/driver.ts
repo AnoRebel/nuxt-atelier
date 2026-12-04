@@ -73,6 +73,35 @@ export function redact(url: string): string {
     .replace(/([?&](?:auth[_-]?token|token|password|secret|key)=)[^&#]*/gi, '$1***')
 }
 
+/** Turso's embedded replica in a `libsql:` URL: `?replica=<file>`, synced every `syncInterval` seconds (default 60). */
+interface Replica { file: string, primary: string, authToken?: string, syncInterval: number }
+const REPLICA_PARAMS = ['replica', 'syncInterval']
+
+function replicaOf(url: string): Replica | undefined {
+  if (!url.startsWith('libsql:') || !/[?&]replica=/.test(url))
+    return undefined
+  const parsed = new URL(url)
+  const file = parsed.searchParams.get('replica')!
+  const syncInterval = Number(parsed.searchParams.get('syncInterval') ?? 60)
+  if (!file || !Number.isFinite(syncInterval) || syncInterval < 0)
+    throw new Error(`[nuxt-atelier] Expected a file in ?replica= and seconds in ?syncInterval= in "${redact(url)}"`)
+  const authToken = parsed.searchParams.get('authToken') ?? undefined
+  // the replica syncs over HTTP: a local libSQL server without TLS (`?tls=0`) is plain http
+  const primary = `${parsed.searchParams.get('tls') === '0' ? 'http' : 'libsql'}://${parsed.host}${parsed.pathname === '/' ? '' : parsed.pathname}`
+  return { file, primary, authToken, syncInterval }
+}
+
+/** The URL without its embedded replica: the primary database, as the `atelier` command reaches it. */
+export function withoutReplica(url: string): string {
+  if (!url.startsWith('libsql:'))
+    return url
+  const [base, query = ''] = url.split('?', 2) as [string, string?]
+  const kept = new URLSearchParams(query)
+  for (const key of REPLICA_PARAMS)
+    kept.delete(key)
+  return kept.size ? `${base}?${kept}` : base
+}
+
 async function load<T>(loaders: DriverLoaders, name: keyof DriverLoaders, pkg: string): Promise<T> {
   const loader = loaders[name]
   if (!loader)
@@ -181,6 +210,29 @@ async function open(dialect: Dialect, url: string, { loaders, poolSize = 10, log
   const logger = logQuery ? { logQuery } : undefined
   if (dialect === 'sqlite') {
     const [{ createClient }, { drizzle }] = await load<NonNullable<Awaited<ReturnType<NonNullable<DriverLoaders['libsql']>>>>>(loaders, 'libsql', '@libsql/client')
+    const replica = replicaOf(url)
+    if (replica) {
+      // reads from the local file, writes to the primary (then in the file too: a save reads back what it
+      // wrote), and the file catches up with others' writes every syncInterval seconds. One connection, as
+      // for any local file (below).
+      await ensureDir(replica.file)
+      const client = inTurn(createClient({ url: `file:${replica.file}`, syncUrl: replica.primary, authToken: replica.authToken, syncInterval: replica.syncInterval || undefined, concurrency: 1, timeout: 5000 }))
+      let synced = false
+      return {
+        dialect,
+        capabilities,
+        db: drizzle({ client, logger }),
+        // the first check brings the file up to date, before anything reads it
+        ping: async () => {
+          if (!synced) {
+            await client.sync()
+            synced = true
+          }
+          await client.execute('select 1')
+        },
+        close: async () => client.close(),
+      }
+    }
     if (url.startsWith('file:'))
       await ensureDir(url.slice('file:'.length))
     // A local file gets one connection: SQLite has one writer, and libSQL waits for a lock synchronously, so

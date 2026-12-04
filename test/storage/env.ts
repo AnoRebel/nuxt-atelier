@@ -28,13 +28,20 @@ if (process.env.CI) {
 }
 
 /** Engines the CLI can reach by URL. */
+const scratch = mkdtempSync(join(tmpdir(), 'atelier-'))
 export const urlEngines: [name: string, url: string][] = [
-  ['sqlite', `file:${join(mkdtempSync(join(tmpdir(), 'atelier-')), 'test.sqlite')}`],
+  ['sqlite', `file:${join(scratch, 'test.sqlite')}`],
   ...Object.entries(servers).filter((e): e is [string, string] => !!e[1]),
 ]
 
 /** Every engine, D1 included (it's a Worker binding, so only connectEngine can open it). */
-export const engines: [name: string, url: string][] = [...urlEngines, ['d1', 'd1:DB']]
+export const engines: [name: string, url: string][] = [
+  ...urlEngines,
+  ['d1', 'd1:DB'],
+  // Turso's embedded replica: reads from a local file, writes to the libSQL server. Not for the CLI, which
+  // works on the server itself.
+  ...servers.libsql ? [['libsql-replica', `${servers.libsql}${servers.libsql.includes('?') ? '&' : '?'}replica=${join(scratch, 'replica.sqlite')}&syncInterval=0`] as [string, string]] : [],
+]
 
 /** Opens any test engine; D1 gets a fresh local database from Miniflare, disposed on close. */
 export async function connectEngine(url: string, options: { poolSize?: number, logQuery?: (query: string) => void } = {}): Promise<AtelierDriver> {
@@ -49,7 +56,8 @@ const pushScript = fileURLToPath(new URL('./push.ts', import.meta.url))
 
 /** Creates the Atelier tables for a schema (a JSON file) with drizzle-kit; for D1, runs its SQL through the binding. */
 export async function createTables(driver: AtelierDriver, url: string, schemaFile: string): Promise<void> {
-  if (!url.startsWith('d1:')) {
+  // through the driver for D1 and a replica (whose file learns of tables made elsewhere only when it syncs)
+  if (!url.startsWith('d1:') && !/[?&]replica=/.test(url)) {
     await promisify(execFile)('bun', [pushScript, driver.dialect, url, schemaFile])
     return
   }

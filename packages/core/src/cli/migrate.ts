@@ -11,7 +11,7 @@ import type { Nuxt } from '@nuxt/schema'
 import { loadNuxt } from '@nuxt/kit'
 import { createJiti } from 'jiti'
 import { resolveOptions } from '../options'
-import { connect, dialectOf } from '../runtime/server/db/driver'
+import { connect, dialectOf, withoutReplica } from '../runtime/server/db/driver'
 import type { MigrationStatus } from '../runtime/server/db/migrations'
 import { applyMigrations, destructiveChanges, localMigrationNames, migrationsFolder, migrationStatus, rehearseMigrations } from '../runtime/server/db/migrations'
 import { buildTables, collectionTable, publishedTable } from '../runtime/server/db/tables'
@@ -39,7 +39,8 @@ export interface Project {
 export async function projectFromNuxt(nuxt: Nuxt): Promise<Project> {
   const { rootDir, buildDir } = nuxt.options
   const options = resolveOptions((nuxt.options as unknown as { atelier?: never }).atelier ?? {})
-  let databaseUrl = process.env.NUXT_ATELIER_DATABASE_URL || options.database.url
+  // a server's embedded replica is its own: the command talks to the primary
+  let databaseUrl = withoutReplica(process.env.NUXT_ATELIER_DATABASE_URL || options.database.url)
   const file = /^file:(?!\/)(.*)$/.exec(databaseUrl)?.[1] // relative SQLite paths are relative to the app
   if (file !== undefined && file !== ':memory:' && !isAbsolute(file))
     databaseUrl = `file:${join(rootDir, file)}`

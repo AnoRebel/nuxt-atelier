@@ -31,7 +31,7 @@ describe.each(engines)('%s migration rehearsal', (name, url) => {
   }, 120_000)
   afterAll(() => driver?.close())
 
-  it.runIf(['sqlite', 'libsql', 'postgres'].includes(name))('reports the migration that fails, runs none after it, and changes nothing', async () => {
+  it.runIf(['sqlite', 'libsql', 'libsql-replica', 'postgres'].includes(name))('reports the migration that fails, runs none after it, and changes nothing', async () => {
     const results = await rehearseMigrations(driver, folder)
     expect(results.map(r => [r.name, r.result])).toEqual([
       ['20260101000000_add_table', 'ok'],
@@ -44,7 +44,7 @@ describe.each(engines)('%s migration rehearsal', (name, url) => {
     expect((await rehearseMigrations(driver, folder)).map(r => r.result)).toEqual(['ok', 'failed', 'skipped'])
   })
 
-  it.runIf(!['sqlite', 'libsql', 'postgres'].includes(name))('is refused where schema changes can\'t be rolled back', async () => {
+  it.runIf(!['sqlite', 'libsql', 'libsql-replica', 'postgres'].includes(name))('is refused where schema changes can\'t be rolled back', async () => {
     await expect(rehearseMigrations(driver, folder)).rejects.toThrow(name === 'd1' ? /D1 doesn't have/ : /commit schema changes as they run/)
   })
 })
