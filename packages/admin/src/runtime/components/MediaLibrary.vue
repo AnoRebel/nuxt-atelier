@@ -302,6 +302,8 @@ const FOLDER = 'application/x-atelier-folder'
 const carries = (e: DragEvent, type: string) => !!e.dataTransfer?.types.includes(type)
 /** The folder being dragged over ('' the top level), to show where things will land. */
 const dropTarget = ref<string | null>(null)
+/** What this tab is dragging: a drag's data can't be read until the drop, but where it may go shows before. */
+const carried = ref<{ ids: string[] } | { folder: string } | null>(null)
 function dragStart(e: DragEvent) {
   const el = (e.target as HTMLElement).closest<HTMLElement>('[data-media-id], [data-folder]')
   if (!el || !e.dataTransfer || !managing.value)
@@ -312,15 +314,32 @@ function dragStart(e: DragEvent) {
     e.dataTransfer.setData(MEDIA, JSON.stringify(ids))
     e.dataTransfer.setData('text/uri-list', ids.map(i => library.items.value.find(item => item.id === i)).filter(Boolean).map(item => fileUrl(item!)).join('\n'))
     e.dataTransfer.effectAllowed = 'copyMove'
+    carried.value = { ids }
   }
   else {
     e.dataTransfer.setData(FOLDER, el.dataset.folder!)
     e.dataTransfer.effectAllowed = 'move'
+    carried.value = { folder: el.dataset.folder! }
   }
+}
+/** Whether dropping there would do nothing or can't be done: the "no drop" cursor, and no outline. */
+function pointless(folder: string, copy: boolean): boolean {
+  const what = carried.value
+  if (!what)
+    return false
+  if ('folder' in what) // into itself, a folder inside it, or where it already is
+    return within(folder, what.folder) || folder === parentOf(what.folder)
+  // moving files to the folder they're all in
+  return !copy && what.ids.every(id => library.items.value.find(item => item.id === id)?.folder === folder)
 }
 function dragOver(e: DragEvent, folder: string) {
   if (!canEdit.value || !e.dataTransfer)
     return
+  if ((carries(e, MEDIA) || carries(e, FOLDER)) && pointless(folder, e.ctrlKey || e.altKey)) {
+    e.stopPropagation() // not the page's either: it only takes files from the computer
+    dropTarget.value = null
+    return
+  }
   if (carries(e, MEDIA))
     e.dataTransfer.dropEffect = e.ctrlKey || e.altKey ? 'copy' : 'move'
   else if (carries(e, FOLDER))
@@ -377,7 +396,7 @@ const folderCount = (count: number) => count === 1 ? t('media.filesOne') : t('me
       @dragleave="dragging = false"
       @drop="dropOnPage"
       @dragstart="dragStart"
-      @dragend="dropTarget = null"
+      @dragend="dropTarget = null; carried = null"
     >
       <div class="app-page__toolbar cn-field-row">
         <CnInput

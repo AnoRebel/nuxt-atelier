@@ -21,9 +21,26 @@
 :where([data-theme="dark"], [data-theme="high-contrast"])[data-atelier-admin] {
   color-scheme: dark;
 }
+/* Cursors say what a press does: a pointer where it acts, not-allowed where it can't, progress while busy,
+   grab on what can be dragged (while dragging, the browser shows move, copy or no-drop from the drop target). */
 button:not(:disabled),
-[role='button']:not([aria-disabled='true']) {
+[role='button']:not([aria-disabled='true']),
+:is([role='menuitem'], [role='menuitemcheckbox'], [role='menuitemradio'], [role='option'], [role='tab'], [role='switch']):not([aria-disabled='true']),
+summary,
+input:is([type='checkbox'], [type='radio'], [type='range'], [type='color'], [type='file']):not(:disabled),
+label:has(input:is([type='checkbox'], [type='radio']):not(:disabled)) {
   cursor: pointer;
+}
+:is(button, input, select, textarea, a, [role='button'], [role='menuitem'], [role='option'], [role='tab'], [role='switch']):is(:disabled, [aria-disabled='true']),
+fieldset:disabled *,
+label:has(input:is([type='checkbox'], [type='radio']):disabled) {
+  cursor: not-allowed;
+}
+[aria-busy='true'] {
+  cursor: progress;
+}
+[draggable='true']:active {
+  cursor: grabbing;
 }
 .sr-only {
   position: absolute;

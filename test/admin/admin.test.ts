@@ -627,6 +627,21 @@ describe('admin', async () => {
     await toast('1 moved to fm/inner')
     await expect.poll(() => page.locator('[data-media-id]').count()).toBe(1)
     expect(await page.locator('[data-folder="fm/inner"]').textContent()).toContain('2 files')
+    // a drop that would do nothing isn't taken (the browser shows "no drop"): a folder onto itself, a file onto
+    // the folder it's in; a real move is
+    const takes = (from: string, to: string) => page.evaluate(({ from, to }) => {
+      const root = document.querySelector('atelier-admin')!.shadowRoot!
+      const source = root.querySelector(from)!
+      const data = new DataTransfer()
+      source.dispatchEvent(new DragEvent('dragstart', { bubbles: true, composed: true, dataTransfer: data }))
+      const over = new DragEvent('dragover', { bubbles: true, composed: true, cancelable: true, dataTransfer: data })
+      root.querySelector(to)!.dispatchEvent(over)
+      source.dispatchEvent(new DragEvent('dragend', { bubbles: true, composed: true, dataTransfer: data }))
+      return over.defaultPrevented
+    }, { from, to })
+    expect(await takes('[data-folder="fm/inner"]', '[data-folder="fm/inner"]')).toBe(false)
+    expect(await takes('[data-media-id]', '.app-crumbs__item[aria-current]')).toBe(false)
+    expect(await takes('[data-media-id]', '.app-crumbs__item')).toBe(true) // the first: Files, the top
 
     // searching from fm reaches into fm/inner; inside fm/inner, only what's there
     await page.getByRole('searchbox').fill('lake')

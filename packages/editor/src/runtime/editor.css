@@ -42,3 +42,4 @@
 @media (max-width: 64rem) {
   .ate-editor__body { grid-template-columns: 1fr; }
 }
+.ate-editor__tag:active, .ate-palette__block:not(:disabled):active { cursor: grabbing; }
