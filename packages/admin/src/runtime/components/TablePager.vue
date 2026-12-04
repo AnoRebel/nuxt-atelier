@@ -1,12 +1,11 @@
 <!-- Under a table: which rows are shown ("26–50 of 140"), how many per page (no more than the server's
-     `limits.maxPageSize`), and the pages, with first, previous, next and last. crystal-neuo's pagination look. -->
+     `limits.maxPageSize`), and the pages, with first, previous, next and last (crystal-neuo's, in the
+     admin's language). -->
 <script setup lang="ts">
 import { computed, watch } from 'vue'
-import { Select as CnSelect } from '@crystal-neuo/vue'
+import { Pagination as CnPagination, Select as CnSelect } from '@crystal-neuo/vue'
 import { useAtelierAdminSchema } from '../composables/useAtelierAdminSchema'
-import { pageSlots } from '../composables/usePaged'
 import { useAdminI18n } from '../i18n'
-import Icon from './Icon'
 
 const props = withDefaults(defineProps<{ total: number, sizes?: number[] }>(), { sizes: () => [10, 25, 50, 100] })
 const page = defineModel<number>('page', { required: true })
@@ -39,7 +38,7 @@ const size = computed({
     page.value = Math.floor(firstRow / Number(value)) + 1
   },
 })
-const go = (p: number) => page.value = Math.min(Math.max(1, p), pages.value)
+const labels = computed(() => ({ nav: t('pager.pages'), first: t('pager.first'), previous: t('pager.previous'), next: t('pager.next'), last: t('pager.last'), page: (p: number) => t('pager.page', { page: p }) }))
 </script>
 
 <template>
@@ -63,71 +62,13 @@ const go = (p: number) => page.value = Math.min(Math.max(1, p), pages.value)
         size="sm"
       />
     </div>
-    <nav
+    <CnPagination
       v-if="pages > 1"
-      class="cn-pagination cn-pagination--size-sm"
-      :aria-label="t('pager.pages')"
-    >
-      <button
-        type="button"
-        class="cn-pagination__btn"
-        :disabled="page <= 1"
-        :aria-label="t('pager.first')"
-        :title="t('pager.first')"
-        @click="go(1)"
-      >
-        <Icon name="chevrons-left" />
-      </button>
-      <button
-        type="button"
-        class="cn-pagination__btn"
-        :disabled="page <= 1"
-        :aria-label="t('pager.previous')"
-        :title="t('pager.previous')"
-        @click="go(page - 1)"
-      >
-        <Icon name="chevron-left" />
-      </button>
-      <template
-        v-for="(p, i) in pageSlots(page, pages)"
-        :key="p === 'gap' ? `gap-${i}` : p"
-      >
-        <span
-          v-if="p === 'gap'"
-          class="cn-pagination__gap"
-          aria-hidden="true"
-        >…</span>
-        <button
-          v-else
-          type="button"
-          class="cn-pagination__btn app-pager__page"
-          :aria-label="t('pager.page', { page: p })"
-          :aria-current="p === page ? 'page' : undefined"
-          @click="go(p)"
-        >
-          <span class="cn-pagination__label">{{ p }}</span>
-        </button>
-      </template>
-      <button
-        type="button"
-        class="cn-pagination__btn"
-        :disabled="page >= pages"
-        :aria-label="t('pager.next')"
-        :title="t('pager.next')"
-        @click="go(page + 1)"
-      >
-        <Icon name="chevron-right" />
-      </button>
-      <button
-        type="button"
-        class="cn-pagination__btn"
-        :disabled="page >= pages"
-        :aria-label="t('pager.last')"
-        :title="t('pager.last')"
-        @click="go(pages)"
-      >
-        <Icon name="chevrons-right" />
-      </button>
-    </nav>
+      v-model:page="page"
+      :page-count="pages"
+      size="sm"
+      first-last
+      :labels="labels"
+    />
   </div>
 </template>
