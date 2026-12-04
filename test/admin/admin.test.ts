@@ -281,6 +281,11 @@ describe('admin', async () => {
     await page.getByText('Queued again').waitFor()
     await widget.waitFor({ state: 'detached' }) // queued again: no longer failed
     await page.locator('[data-widget="drafts"]').getByRole('link', { name: 'Hello world' }).waitFor()
+    // app config's widgets, in its order, and its navigation groups first
+    expect(await page.locator('[data-widget="scheduled"]').count()).toBe(0)
+    expect(await page.locator('[data-widget="drafts"]').evaluate(el => getComputedStyle(el).order)).toBe('1')
+    expect(await page.locator('[data-widget="activity"]').evaluate(el => getComputedStyle(el).order)).toBe('0')
+    expect((await page.locator('.app-side .app-nav__label').allTextContents()).map(l => l.trim()).slice(0, 2)).toEqual(['People', 'Content'])
   })
 
   it('switches the admin\'s language, apart from the content, English where a translation lacks text', async () => {

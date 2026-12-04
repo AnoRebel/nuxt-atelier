@@ -9,6 +9,8 @@
 //       appearance: { material: 'folio', nav: 'top' },   // the default appearance, before a viewer picks theirs
 //       language: 'de',                                 // the default admin language (one installed)
 //       tours: { auto: false },                         // guided tours from the account menu only (false: none)
+//       dashboard: ['drafts', 'activity'],              // the dashboard's widgets, in order
+//       navigation: { groups: ['Shop', 'Content'] },    // the navigation's groups first, in this order
 //     },
 //   })
 import type { Appearance } from './appearance'
@@ -23,7 +25,14 @@ interface AdminBranding {
   appearance?: Partial<Appearance>
   /** The admin's language until a viewer picks theirs (an installed one's code). */
   language?: string
+  /** The dashboard's widgets, in order (default: all). */
+  dashboard?: DashboardWidget[]
+  /** The navigation's groups (labels) listed first, in this order; the others after, as they come. */
+  navigation?: { groups?: string[] }
 }
+
+export const DASHBOARD_WIDGETS = ['drafts', 'scheduled', 'activity', 'shortcuts'] as const
+export type DashboardWidget = typeof DASHBOARD_WIDGETS[number]
 
 export function useBranding() {
   const config = useAppConfig() as { atelierAdmin?: AdminBranding }
@@ -35,5 +44,7 @@ export function useBranding() {
     tokens: Object.fromEntries(Object.entries(config.atelierAdmin?.tokens ?? {}).filter(([key, value]) => /^--[\w-]+$/.test(key) && !/[;{}]/.test(value))),
     appearance: config.atelierAdmin?.appearance ?? {},
     language: config.atelierAdmin?.language,
+    dashboard: (config.atelierAdmin?.dashboard ?? DASHBOARD_WIDGETS).filter(w => DASHBOARD_WIDGETS.includes(w)),
+    groups: config.atelierAdmin?.navigation?.groups ?? [],
   }))
 }

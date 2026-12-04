@@ -1624,3 +1624,6 @@ button:not(:disabled),
 .app-widgets .app-list li {
   overflow-wrap: anywhere;
 }
+.app-widgets__wide {
+  grid-column: 1 / -1;
+}

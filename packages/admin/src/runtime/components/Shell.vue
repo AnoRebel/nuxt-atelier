@@ -8,6 +8,7 @@ import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import { NuxtLink } from '#components'
 import { navigateTo, useRoute } from '#imports'
 import { useAppearance } from '../appearance'
+import { useBranding } from '../branding'
 import { useQueryClient } from '@tanstack/vue-query'
 import { chooseSite, useAtelierAdmin } from '../composables/useAtelierAdmin'
 import { useAtelierAdminSchema } from '../composables/useAtelierAdminSchema'
@@ -47,12 +48,16 @@ const nav = computed(() => appearance.value.nav)
 const sidebar = computed(() => appearance.value.sidebar)
 const rail = computed(() => nav.value === 'sidebar' && sidebar.value === 'rail')
 
-// one group per `group`, in the order groups first appear; the dashboard on its own
+// one group per `group`: the dashboard on its own, then app config's `navigation.groups` in that order, then
+// the others in the order they first appear
+const branding = useBranding()
 const groups = computed(() => {
   const byGroup = new Map<string, NavigationItem[]>()
   for (const item of items.value)
     byGroup.set(item.group ?? '', [...byGroup.get(item.group ?? '') ?? [], item])
-  return [...byGroup].map(([label, list]) => ({ label, items: list }))
+  const order = branding.value.groups
+  const rank = (label: string) => label === '' ? -1 : order.includes(label) ? order.indexOf(label) : order.length
+  return [...byGroup].map(([label, list]) => ({ label, items: list })).toSorted((a, b) => rank(a.label) - rank(b.label))
 })
 const isCurrent = (item: NavigationItem) => item.to === base ? route.path === base || route.path === `${base}/` : route.path === item.to || route.path.startsWith(`${item.to}/`)
 

@@ -12,6 +12,8 @@ import { titleField } from '../composables/useAtelierCollection'
 import { useAtelierDashboard } from '../composables/useAtelierDashboard'
 import { humanize, singularLabel, useAtelierNavigation } from '../composables/useAtelierNavigation'
 import { useAtelierSession } from '../composables/useAtelierSession'
+import type { DashboardWidget } from '../branding'
+import { useBranding } from '../branding'
 import { Alert as CnAlert, Badge as CnBadge, Button as CnButton } from '@crystal-neuo/vue'
 import { useAdminToast } from '../toast'
 import Icon from './Icon'
@@ -26,6 +28,11 @@ const { user } = useAtelierSession()
 const { schema } = useAtelierAdminSchema()
 const { dashboard, retry } = useAtelierDashboard()
 const toast = useAdminToast()
+// the widgets app config picks (`atelierAdmin.dashboard`), in its order
+const branding = useBranding()
+const widgets = computed(() => branding.value.dashboard)
+const shown = (name: DashboardWidget) => widgets.value.includes(name)
+const order = (name: DashboardWidget) => ({ order: widgets.value.indexOf(name) })
 
 const typeLabel = (name: string) => schema.value?.collections.find(c => c.name === name)?.labels?.plural
   ?? schema.value?.singletons.find(s => s.name === name)?.label ?? humanize(name)
@@ -144,7 +151,9 @@ async function retryJob(id: string) {
 
     <div class="app-widgets">
       <section
+        v-if="shown('drafts')"
         class="app-section cn-card cn-card--raised cn-card--size-md"
+        :style="order('drafts')"
         data-widget="drafts"
       >
         <h2 class="app-section__title">
@@ -183,7 +192,9 @@ async function retryJob(id: string) {
       </section>
 
       <section
+        v-if="shown('scheduled')"
         class="app-section cn-card cn-card--raised cn-card--size-md"
+        :style="order('scheduled')"
         data-widget="scheduled"
       >
         <h2 class="app-section__title">
@@ -221,8 +232,9 @@ async function retryJob(id: string) {
       </section>
 
       <section
-        v-if="dashboard?.activity"
+        v-if="dashboard?.activity && shown('activity')"
         class="app-section cn-card cn-card--raised cn-card--size-md"
+        :style="order('activity')"
         data-widget="activity"
       >
         <h2 class="app-section__title">
@@ -257,21 +269,26 @@ async function retryJob(id: string) {
           {{ t('home.noActivity') }}
         </p>
       </section>
-    </div>
 
-    <ul class="app-cards">
-      <li
-        v-for="item in items.filter(i => i.group)"
-        :key="item.to"
+      <ul
+        v-if="shown('shortcuts')"
+        class="app-cards app-widgets__wide"
+        :style="order('shortcuts')"
+        data-widget="shortcuts"
       >
-        <NuxtLink
-          :to="item.to"
-          class="cn-card cn-card--glass cn-card--size-sm app-card-link"
+        <li
+          v-for="item in items.filter(i => i.group)"
+          :key="item.to"
         >
-          <Icon :name="item.icon" />
-          {{ item.label }}
-        </NuxtLink>
-      </li>
-    </ul>
+          <NuxtLink
+            :to="item.to"
+            class="cn-card cn-card--glass cn-card--size-sm app-card-link"
+          >
+            <Icon :name="item.icon" />
+            {{ item.label }}
+          </NuxtLink>
+        </li>
+      </ul>
+    </div>
   </Page>
 </template>
