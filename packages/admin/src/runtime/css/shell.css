@@ -1959,3 +1959,75 @@ button:not(:disabled),
   outline: var(--focus-ring-width) solid var(--focus-ring);
   outline-offset: var(--focus-ring-offset);
 }
+
+/* the media library as a file manager: selecting tiles, a bar for the selection, and where a drag lands */
+.app-media-grid__item {
+  position: relative;
+}
+.app-media-grid__check {
+  position: absolute;
+  inset-block-start: var(--space-3);
+  inset-inline-start: var(--space-3);
+  padding: 2px;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--surface-raised-1) 85%, transparent);
+  opacity: 0;
+  transition: opacity var(--duration-fast, 120ms);
+}
+.app-media-grid__item:hover .app-media-grid__check,
+.app-media-grid__item:focus-within .app-media-grid__check,
+.app-media-grid__item[data-selected] .app-media-grid__check,
+.app-media-grid:has([data-selected]) .app-media-grid__check {
+  opacity: 1;
+}
+@media (hover: none) {
+  .app-media-grid__check {
+    opacity: 1;
+  }
+}
+.app-media-grid__item[data-selected] .app-media-tile {
+  border-color: var(--accent-primary-base);
+  background: color-mix(in srgb, var(--accent-primary-base) 10%, var(--surface-raised-1));
+}
+.app-media-tile[draggable="true"] {
+  cursor: grab;
+}
+.app-media-tile__folder {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  overflow: hidden;
+  font-size: var(--type-caption, var(--type-body-sm));
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.app-selection-bar {
+  position: sticky;
+  inset-block-start: var(--space-2);
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: var(--border-width-hairline) solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised-2, var(--surface-raised-1));
+  box-shadow: var(--shadow-md, none);
+}
+.app-selection-bar__count {
+  font-weight: var(--weight-semibold);
+  margin-inline-end: var(--space-2);
+}
+.app-folder[data-drop-target],
+.app-crumbs__item[data-drop-target] {
+  outline: var(--border-width-strong, 2px) dashed var(--accent-primary-base);
+  outline-offset: 2px;
+  background: color-mix(in srgb, var(--accent-primary-base) 12%, transparent);
+}
+.app-folder[draggable="true"] {
+  cursor: grab;
+}
+.cn-contextmenu:focus-visible {
+  outline: none;
+}

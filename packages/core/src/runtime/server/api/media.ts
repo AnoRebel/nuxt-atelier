@@ -1,7 +1,12 @@
 // The media library:
 //   GET     /api/_atelier/media                   ?filter&sort&limit&offset&cursor (the query language on the media fields)
+//                                                 &folder=a/b (in that folder, '' the top level)&deep=true (and the folders inside it)
 //   POST    /api/_atelier/media?filename=photo.jpg&folder=&private=true&shared=true   the request body is the file (shared: every site's, with sites)
 //   GET     /api/_atelier/media/folders           the folders files are in, each with how many: { folders: [{ folder, count }] }
+//   POST    /api/_atelier/media/folders/move      { from, to }: moves or renames a folder, and those inside it, with their files
+//   POST    /api/_atelier/media/move              { ids, folder }: moves files into a folder ('' the top level)
+//   POST    /api/_atelier/media/copy              { ids, folder }: copies files, with their details, into a folder
+//   POST    /api/_atelier/media/delete            { ids, force? }: deletes files; 409 `referenced` with `usages` while any is used, unless force
 //   GET     /api/_atelier/media/<id>
 //   PATCH   /api/_atelier/media/<id>              { title, alt, caption, credits, folder, tags, focal, private }
 //   GET     /api/_atelier/media/<id>/usage        the entries using it, and in which field
@@ -22,7 +27,7 @@ import { assertMigrated, toHttpError, useAtelierMedia, useAtelierServerConfig } 
 import { ADMIN_ROLE } from '../../shared/policy'
 import { forgetCached } from '../cache'
 import { imageSize } from '../media/images'
-import { ChunkError, UploadError } from '../media/library'
+import { ChunkError, MoveError, UploadError } from '../media/library'
 
 const count = (name: string) => v.optional(v.pipe(v.string(), v.regex(/^\d+$/, `${name}: expected a whole number`), v.transform(Number)))
 const ListParams = v.object({
@@ -39,6 +44,8 @@ const ListParams = v.object({
   limit: count('limit'),
   offset: count('offset'),
   cursor: v.optional(v.string()),
+  folder: v.optional(v.pipe(v.string(), v.regex(/^(?:[\w-]+(?:\/[\w-]+)*)?$/, 'folder: letters, digits, "-" and "_", in levels separated by "/"'))),
+  deep: v.optional(v.picklist(['true', 'false'], 'deep: expected true or false')),
 })
 const UploadParams = v.object({
   filename: v.pipe(v.string('filename: name the file, e.g. ?filename=photo.jpg'), v.trim(), v.nonEmpty('filename: name the file'), v.maxLength(255)),
@@ -52,6 +59,11 @@ const NewUpload = v.object({
   folder: UploadParams.entries.folder,
   private: v.optional(v.boolean('private: expected true or false')),
 })
+const Folder = v.pipe(v.string('folder: the folder\'s path, \'\' for the top level'), v.regex(/^(?:[\w-]+(?:\/[\w-]+)*)?$/, 'folder: letters, digits, "-" and "_", in levels separated by "/"'), v.maxLength(255))
+const Ids = v.pipe(v.array(v.string(), 'ids: the files\' ids'), v.minLength(1, 'ids: at least one'), v.maxLength(500, 'ids: at most 500 at once'))
+const Batch = v.object({ ids: Ids, folder: Folder })
+const BatchDelete = v.object({ ids: Ids, force: v.optional(v.boolean('force: expected true or false')) })
+const FolderMove = v.object({ from: v.pipe(Folder, v.nonEmpty('from: the folder to move')), to: v.pipe(Folder, v.nonEmpty('to: the folder\'s new path')) })
 const Offset = v.object({ offset: v.pipe(v.string('offset: where this chunk starts, in bytes'), v.regex(/^\d+$/, 'offset: a whole number of bytes'), v.transform(Number)) })
 const text = (max: number) => v.optional(v.nullable(v.pipe(v.string(), v.maxLength(max))))
 const Changes = v.strictObject({
@@ -72,7 +84,8 @@ export default defineEventHandler(async (event) => {
   const [id, sub, ...more] = segments(event, '/api/_atelier/media')
   const rest = id === 'uploads' ? [sub, ...more].filter((s): s is string => s !== undefined) : more
   const method = event.req.method
-  if (id !== 'uploads' && (rest.length || (sub !== undefined && sub !== 'usage')))
+  const batch = !sub && ['move', 'copy', 'delete'].includes(id ?? '')
+  if (id !== 'uploads' && !(id === 'folders' && sub === 'move' && !rest.length) && (rest.length || (sub !== undefined && sub !== 'usage')))
     throw apiError(404, 'Not found')
   if (method !== 'GET')
     await assertMigrated()
@@ -122,14 +135,49 @@ export default defineEventHandler(async (event) => {
     throw apiError(405, `${method} isn't allowed here`)
   }
 
+  /** Many files at once (`/move`, `/copy`, `/delete`): one write, as far as the rate limit goes. */
+  async function batchRequest(action: 'move' | 'copy' | 'delete') {
+    manage()
+    if (action === 'delete') {
+      const { ids, force } = await readValid(event, BatchDelete)
+      const items = await library.getMany(ids)
+      const usages = (await Promise.all(items.map(async item => (await library.usage(item.id)).map(use => ({ ...use, media: item.id }))))).flat()
+      if (usages.length && !force)
+        throw apiError(409, `${new Set(usages.map(u => u.media)).size} of these files ${usages.length === 1 ? 'is' : 'are'} used; delete anyway with force`, { usages }, 'referenced')
+      await countWrite(event, who)
+      for (const item of items)
+        await library.delete(item.id)
+      forgetCached()
+      return { deleted: items.length }
+    }
+    const { ids, folder } = await readValid(event, Batch)
+    await countWrite(event, who)
+    if (action === 'move') {
+      const moved = await library.move(ids, folder)
+      forgetCached()
+      return { moved }
+    }
+    return { items: (await library.copy(ids, folder, who.principal.id)).map(shown) }
+  }
+
   try {
     if (id === 'uploads')
       return await uploadRequest()
     if (id === 'folders' && !sub && method === 'GET')
       return { folders: await library.folders() }
+    if (id === 'folders' && sub === 'move' && method === 'POST') {
+      manage()
+      const { from, to } = await readValid(event, FolderMove)
+      await countWrite(event, who)
+      const moved = await library.moveFolder(from, to)
+      forgetCached()
+      return { moved }
+    }
+    if (batch && method === 'POST')
+      return await batchRequest(id as 'move' | 'copy' | 'delete')
     if (!id && method === 'GET') {
-      const query = validated(ListParams, getQuery(event))
-      const page = await library.list({ ...query, limit: Math.min(query.limit ?? 50, limits().maxPageSize) })
+      const { deep, ...query } = validated(ListParams, getQuery(event))
+      const page = await library.list({ ...query, deep: deep === 'true', limit: Math.min(query.limit ?? 50, limits().maxPageSize) })
       return { ...page, items: page.items.map(shown) }
     }
     if (!id && method === 'POST') {
@@ -175,6 +223,8 @@ export default defineEventHandler(async (event) => {
   catch (error) {
     if (error instanceof ChunkError)
       throw apiError(error.statusCode, error.message, { received: error.received }, error.statusCode === 413 ? 'too_large' : 'conflict')
+    if (error instanceof MoveError)
+      throw apiError(400, error.message)
     if (error instanceof UploadError)
       throw apiError(error.statusCode, error.message, {}, error.statusCode === 413 ? 'too_large' : 'unsupported_type')
     throw toHttpError(error)

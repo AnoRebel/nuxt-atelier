@@ -33,6 +33,8 @@ export interface MediaListState {
   tag: string
   /** `image`, `video`, `audio`, `application/pdf`, or '' for every kind. */
   kind: string
+  /** `-_createdAt` (newest first), `_createdAt`, `filename`, `-size`. */
+  sort: string
   page: number
   pageSize: number
 }
@@ -45,20 +47,27 @@ const made = ref<string[]>([])
 
 export function useAtelierMediaLibrary(initial: Partial<MediaListState> = {}) {
   const client = useQueryClient()
-  const state = reactive<MediaListState>({ search: '', folder: '', tag: '', kind: '', page: 1, pageSize: 40, ...initial })
+  const state = reactive<MediaListState>({ search: '', folder: '', tag: '', kind: '', sort: '-_createdAt', page: 1, pageSize: 40, ...initial })
   const search = refDebounced(computed(() => state.search.trim()), 250)
-  watch(() => [search.value, state.folder, state.tag, state.kind], () => state.page = 1)
+  watch(() => [search.value, state.folder, state.tag, state.kind, state.sort], () => state.page = 1)
 
   const filter = computed(() => {
     const parts = [
       search.value ? { or: ['filename', 'title', 'caption', 'credits'].map(f => ({ [f]: { contains: search.value } })) } : undefined,
-      state.folder ? { folder: { eq: state.folder } } : undefined,
       state.tag ? { tags: { contains: state.tag } } : undefined,
       state.kind ? { mime: { contains: state.kind } } : undefined,
     ].filter(Boolean)
     return parts.length > 1 ? { and: parts } : parts[0]
   })
-  const params = computed(() => ({ limit: state.pageSize, offset: (state.page - 1) * state.pageSize, ...filter.value ? { filter: JSON.stringify(filter.value) } : {} }))
+  /** Searching or filtering: the open folder and every folder inside it; otherwise just the open folder's files. */
+  const searching = computed(() => !!filter.value)
+  const params = computed(() => ({
+    limit: state.pageSize,
+    offset: (state.page - 1) * state.pageSize,
+    folder: state.folder,
+    sort: state.sort,
+    ...searching.value ? { deep: 'true', filter: JSON.stringify(filter.value) } : {},
+  }))
   const list = useQuery({
     queryKey: ['atelier', 'media', 'list', params],
     queryFn: () => atelierFetch<{ items: MediaItem[], total: number }>('/media', { query: params.value }),
@@ -73,13 +82,48 @@ export function useAtelierMediaLibrary(initial: Partial<MediaListState> = {}) {
   })
   /** Every folder, with how many files it and the folders in it hold. */
   const folders = computed(() => folderTree([...(folderList.data.value?.folders ?? []), ...made.value.map(folder => ({ folder, count: 0 }))]))
-  /** The folders directly in `state.folder`. */
-  const subfolders = computed(() => folders.value.filter(f => parentOf(f.folder) === state.folder))
+  /** The folders directly in `state.folder`; searching, those anywhere inside it whose name matches. */
+  const subfolders = computed(() => searching.value
+    ? search.value ? folders.value.filter(f => f.folder !== state.folder && within(f.folder, state.folder) && f.name.toLowerCase().includes(search.value.toLowerCase())) : []
+    : folders.value.filter(f => parentOf(f.folder) === state.folder))
   /** Makes a folder in the current one and opens it: it lasts once a file is in it. */
   function makeFolder(name: string) {
     const path = state.folder ? `${state.folder}/${name}` : name
     made.value = [...new Set([...made.value, path])]
     state.folder = path
+  }
+  /** Moves (or renames) folder `from` to the path `to`, with what's inside it; the open folder follows. */
+  async function moveFolder(from: string, to: string) {
+    const renamed = (path: string) => path === from || path.startsWith(`${from}/`) ? to + path.slice(from.length) : path
+    if (folders.value.find(f => f.folder === from)?.count)
+      await atelierFetch('/media/folders/move', { method: 'POST', body: { from, to } })
+    made.value = [...new Set(made.value.map(renamed))]
+    state.folder = renamed(state.folder)
+    await refresh()
+  }
+  /** Removes an empty folder (one with files stays, as files hold folders up). */
+  function removeFolder(path: string) {
+    made.value = made.value.filter(f => !within(f, path))
+    if (within(state.folder, path))
+      state.folder = parentOf(path)
+  }
+  /** Moves or copies files into `folder`. */
+  async function transfer(action: 'move' | 'copy', ids: string[], folder: string) {
+    try {
+      return await atelierFetch<{ moved?: number, items?: MediaItem[] }>(`/media/${action}`, { method: 'POST', body: { ids, folder } })
+    }
+    finally {
+      await refresh()
+    }
+  }
+  /** Deletes files; refused (409 `referenced`, with `usages`) while entries use any of them, unless `force`. */
+  async function removeMany(ids: string[], force = false) {
+    try {
+      return await atelierFetch<{ deleted: number }>('/media/delete', { method: 'POST', body: { ids, force } })
+    }
+    finally {
+      await refresh()
+    }
   }
 
   /** Uploads in progress, by file name: the share sent so far, 0 to 1. */
@@ -126,9 +170,14 @@ export function useAtelierMediaLibrary(initial: Partial<MediaListState> = {}) {
     total: computed(() => list.data.value?.total ?? 0),
     pages: computed(() => Math.max(1, Math.ceil((list.data.value?.total ?? 0) / state.pageSize))),
     loading: list.isPending,
+    searching,
     folders,
     subfolders,
     makeFolder,
+    moveFolder,
+    removeFolder,
+    transfer,
+    removeMany,
     upload,
     progress,
     update: useMutation({
@@ -153,7 +202,9 @@ export function useAtelierMediaItem(id: () => string | null | undefined) {
   })
 }
 
-const parentOf = (path: string) => path.includes('/') ? path.slice(0, path.lastIndexOf('/')) : ''
+/** Whether `path` is `folder` or inside it ('' holds everything). */
+export const within = (path: string, folder: string) => !folder || path === folder || path.startsWith(`${folder}/`)
+export const parentOf = (path: string) => path.includes('/') ? path.slice(0, path.lastIndexOf('/')) : ''
 
 /** Folders with each level above them added (`a/b` brings `a`), and counts that include the folders inside. */
 export function folderTree(list: { folder: string, count: number }[]): { folder: string, name: string, count: number }[] {

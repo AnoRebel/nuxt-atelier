@@ -159,4 +159,31 @@ describe.each(engines)('%s media library', (_, url) => {
     expect(existsSync(join(dir, team.key))).toBe(false)
     expect(await library.get(team.id)).toBeUndefined()
   })
+  it('keeps to a folder (or everything inside it), moves and copies files, and moves folders with their files', async () => {
+    const at = (folder: string) => library.upload({ body: stream(PNG), filename: 'f.png', folder, createdBy: null })
+    const [top, a, ab, abc, ax] = await Promise.all(['fm', 'fm/a', 'fm/a/b', 'fm/a/b/c', 'fm/ax'].map(at))
+    const ids = async (folder: string, deep?: boolean) => (await library.list({ folder, deep, limit: 100 })).items.map(i => i.id).toSorted()
+    expect(await ids('fm/a')).toEqual([a!.id])
+    // "fm/ax" starts with "fm/a" but isn't inside it
+    expect(await ids('fm/a', true)).toEqual([a!.id, ab!.id, abc!.id].toSorted())
+    expect(await ids('fm', true)).toHaveLength(5)
+
+    expect(await library.move([top!.id, ax!.id], 'fm/a')).toBe(2)
+    expect(await ids('fm/a')).toEqual([a!.id, top!.id, ax!.id].toSorted())
+
+    await library.update(a!.id, { title: 'Ada', tags: ['team'] })
+    const [same, other] = [...await library.copy([a!.id], 'fm/a', 'u2'), ...await library.copy([a!.id], 'fm/z', null)]
+    expect(same).toMatchObject({ filename: 'f copy.png', folder: 'fm/a', title: 'Ada', tags: ['team'], createdBy: 'u2' })
+    expect(other).toMatchObject({ filename: 'f.png', folder: 'fm/z', title: 'Ada' })
+    expect(same!.key).not.toBe(a!.key)
+    expect(readFileSync(join(dir, same!.key))).toEqual(Buffer.from(PNG))
+
+    // a/b (with a/b/c) into z, then renamed
+    expect(await library.moveFolder('fm/a/b', 'fm/z/b')).toBe(2)
+    expect(await ids('fm/z/b/c')).toEqual([abc!.id])
+    expect(await library.moveFolder('fm/z', 'fm/y')).toBe(3)
+    expect(await ids('fm/y/b')).toEqual([ab!.id])
+    expect(await ids('fm/z', true)).toEqual([])
+    await expect(library.moveFolder('fm/y', 'fm/y/b/q')).rejects.toThrow('not into itself')
+  })
 })

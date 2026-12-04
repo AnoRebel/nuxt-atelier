@@ -558,7 +558,7 @@ describe('admin', async () => {
 
     // from the top, after a reload: the folder, counting the file in the folder inside it
     await page.reload()
-    await crumbs.getByRole('button', { name: 'All files' }).click()
+    await crumbs.getByRole('button', { name: 'Files' }).click()
     const team = page.locator('[data-folder="team"]')
     expect(await team.textContent()).toContain('1 file')
     await team.click()
@@ -568,6 +568,85 @@ describe('admin', async () => {
     await page.locator('[data-media-details]').getByRole('button', { name: 'Delete' }).click()
     await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click()
     await page.getByText('File deleted').waitFor()
+  })
+
+  it('manages files: menus, dragging onto folders, search within a folder, renaming folders and deleting a selection', async () => {
+    const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64')
+    const page = await signIn()
+    await page.goto(url('/admin/media'))
+    const named = page.getByRole('dialog', { name: 'New folder' })
+    await page.locator('[data-new-folder]').click()
+    await named.getByLabel('Name').fill('fm')
+    await named.getByRole('button', { name: 'Make folder' }).click()
+    await page.locator('[data-media-upload]').setInputFiles(['lake-a', 'lake-b', 'hill'].map(name => ({ name: `${name}.png`, mimeType: 'image/png', buffer: png })))
+    await page.getByText('3 uploaded').waitFor()
+    await page.locator('[data-new-folder]').click()
+    await named.getByLabel('Name').fill('inner')
+    await named.getByRole('button', { name: 'Make folder' }).click()
+    const crumbs = page.locator('[data-media-folders]')
+    await crumbs.getByRole('button', { name: 'fm' }).click()
+    const tile = (name: string) => page.locator('[data-media-id]').filter({ hasText: name })
+    const toast = (text: string) => page.getByText(text).first().waitFor()
+
+    // the file's menu: move it into the folder
+    await tile('lake-a.png').click({ button: 'right' })
+    await page.getByRole('menuitem', { name: 'Move to…' }).click()
+    const where = page.locator('[data-media-destination]')
+    await where.getByRole('combobox').selectOption('fm/inner')
+    await where.getByRole('button', { name: 'Move' }).click()
+    await toast('1 moved to fm/inner')
+    // dragged onto the folder
+    await tile('lake-b.png').dragTo(page.locator('[data-folder="fm/inner"]'))
+    await toast('1 moved to fm/inner')
+    await expect.poll(() => page.locator('[data-media-id]').count()).toBe(1)
+    expect(await page.locator('[data-folder="fm/inner"]').textContent()).toContain('2 files')
+
+    // searching from fm reaches into fm/inner; inside fm/inner, only what's there
+    await page.getByRole('searchbox').fill('lake')
+    await expect.poll(() => page.locator('[data-media-id]').count()).toBe(2)
+    expect(await page.locator('[data-media-scope]').textContent()).toContain('fm and the folders inside it')
+    await page.getByRole('searchbox').fill('hill')
+    await expect.poll(() => page.locator('[data-media-id]').count()).toBe(1)
+    await page.getByRole('searchbox').fill('')
+    await page.locator('[data-folder="fm/inner"]').click()
+    await page.getByRole('searchbox').fill('hill')
+    await page.getByText('No files match').waitFor()
+    await page.getByRole('searchbox').fill('')
+    await crumbs.getByRole('button', { name: 'fm' }).click()
+
+    // duplicated beside itself
+    await tile('hill.png').click({ button: 'right' })
+    await page.getByRole('menuitem', { name: 'Duplicate' }).click()
+    await tile('hill copy.png').waitFor()
+
+    // the folder's menu: renamed, with its files
+    await page.locator('[data-folder="fm/inner"]').click({ button: 'right' })
+    await page.getByRole('menuitem', { name: 'Rename…' }).click()
+    const renaming = page.getByRole('dialog', { name: 'Rename folder' })
+    await renaming.getByLabel('Name').fill('deep')
+    await renaming.getByRole('button', { name: 'Rename' }).click()
+    await page.locator('[data-folder="fm/deep"]').waitFor()
+    const folders = await page.evaluate(async () => (await (await window.fetch('/api/_atelier/media/folders')).json()).folders as { folder: string, count: number }[])
+    expect(folders).toContainEqual({ folder: 'fm/deep', count: 2 })
+    expect(folders.some(f => f.folder === 'fm/inner')).toBe(false)
+
+    // everything here selected (Ctrl+A), then deleted from the selection bar
+    await tile('hill.png').focus()
+    await page.keyboard.press('ControlOrMeta+a')
+    const bar = page.locator('[data-media-selection]')
+    expect(await bar.textContent()).toContain('2 selected')
+    await bar.getByRole('button', { name: 'Delete' }).click()
+    await page.getByRole('alertdialog', { name: 'Delete 2 files?' }).getByRole('button', { name: 'Delete' }).click()
+    await toast('2 deleted')
+    await expect.poll(() => page.locator('[data-media-id]').count()).toBe(0)
+
+    // what's left, in one request
+    const left = await page.evaluate(async () => {
+      const csrf = decodeURIComponent(document.cookie.match(/atelier-csrf=([^;]+)/)?.[1] ?? '')
+      const ids = (await (await window.fetch('/api/_atelier/media?folder=fm&deep=true')).json()).items.map((i: { id: string }) => i.id)
+      return (await window.fetch('/api/_atelier/media/delete', { method: 'POST', headers: { 'content-type': 'application/json', 'x-atelier-csrf': csrf }, body: JSON.stringify({ ids }) })).json()
+    })
+    expect(left).toEqual({ deleted: 2 })
   })
 
   it('edits rich text with the editor, storing ProseMirror JSON', async () => {

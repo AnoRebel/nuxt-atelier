@@ -69,6 +69,9 @@ export class UploadError extends Error {
   }
 }
 
+/** A folder that can't move there (into itself, or too deep). */
+export class MoveError extends Error {}
+
 /** The media fields the query language filters and sorts on. */
 const QUERY_FIELDS: Record<string, Field> = {
   filename: { type: 'text' },
@@ -148,6 +151,10 @@ export function createMediaLibrary(driver: AtelierDriver, storage: StorageDriver
   const visible = site.scoped ? or(eq(media.site, site.name), isNull(media.site)) : undefined
   const mine = (id: string) => and(eq(media._id, id), visible)
   const accept = options.accept ?? DEFAULT_ACCEPT
+  /** Files in `folder`; with `deep`, in the folders inside it too (everything, from the top level). */
+  const inFolder = (folder: string, deep?: boolean) => !deep
+    ? eq(media.folder, folder)
+    : folder ? or(eq(media.folder, folder), sql`substr(${media.folder}, 1, ${folder.length + 1}) = ${`${folder}/`}`) : undefined
 
   const toItem = (r: Record<string, unknown>): MediaItem => ({
     id: r._id as string,
@@ -346,9 +353,12 @@ export function createMediaLibrary(driver: AtelierDriver, storage: StorageDriver
       return row && toItem(row)
     },
 
-    /** A page of media, newest first unless sorted: the content API's query language on the media fields. */
-    async list(query: ListQuery & { filter?: Filter } = {}): Promise<{ items: MediaItem[], total: number, next: string | null }> {
-      const where = and(query.filter ? compileFilter(context, query.filter) : undefined, visible)
+    /**
+     * A page of media, newest first unless sorted: the content API's query language on the media fields.
+     * `folder` keeps to one folder ('' the top level), and with `deep` the folders inside it too.
+     */
+    async list(query: ListQuery & { filter?: Filter, folder?: string, deep?: boolean } = {}): Promise<{ items: MediaItem[], total: number, next: string | null }> {
+      const where = and(query.filter ? compileFilter(context, query.filter) : undefined, query.folder === undefined ? undefined : inFolder(query.folder, query.deep), visible)
       const keys = compileSort(context, query.sort?.length ? query.sort : ['-_createdAt'])
       const limit = query.limit ?? 50
       const page = query.cursor ? and(where, afterCursor(keys, decodeCursor(query.cursor, keys))) : where
@@ -371,6 +381,49 @@ export function createMediaLibrary(driver: AtelierDriver, storage: StorageDriver
       const rows: { folder: unknown, count: unknown }[] = await db.select({ folder: media.folder, count: sql<number>`count(*)` }).from(media).where(visible).groupBy(media.folder).orderBy(media.folder)
       return rows.map(r => ({ folder: r.folder as string, count: Number(r.count) }))
     },
+
+    /** Moves items into `folder`; returns how many moved. */
+    async move(ids: string[], folder: string): Promise<number> {
+      if (!ids.length)
+        return 0
+      return affected(await db.update(media).set({ folder, _updatedAt: new Date().toISOString() }).where(and(inArray(media._id, ids), visible)))
+    },
+
+    /** Copies items into `folder`: the file and its details, as new items ("name copy.jpg" beside the original). */
+    async copy(ids: string[], folder: string, createdBy: string | null): Promise<MediaItem[]> {
+      const copies: MediaItem[] = []
+      for (const item of await this.getMany(ids)) {
+        const file = await storage.get(item.key)
+        if (!file)
+          continue
+        const filename = item.folder === folder ? item.filename.replace(/(\.[^.]*)?$/, ' copy$1') : item.filename
+        const copy = await this.upload({ body: file.stream, filename, folder, private: item.private, createdBy })
+        const details = { title: item.title, alt: item.alt, caption: item.caption, credits: item.credits, tags: item.tags, focal: item.focal, width: item.width, height: item.height }
+        await db.update(media).set(details).where(eq(media._id, copy.id))
+        copies.push({ ...copy, ...details })
+      }
+      return copies
+    },
+
+    /**
+     * Moves (or renames) folder `from` to the path `to` (`a/b` to `c/b` moves it into `c`; to `a/d` renames
+     * it), with the folders inside it: the files in them follow. Returns how many files moved; a folder
+     * can't go inside itself.
+     */
+    async moveFolder(from: string, to: string): Promise<number> {
+      if (!from || !to || to === from || to.startsWith(`${from}/`))
+        throw new MoveError(`"${from}" can't move to "${to}": not into itself`)
+      const rows: { folder: string }[] = await db.selectDistinct({ folder: media.folder }).from(media).where(and(inFolder(from, true), visible))
+      let moved = 0
+      for (const { folder } of rows) {
+        const path = to + folder.slice(from.length)
+        if (path.length > 255)
+          throw new MoveError(`"${path}" is longer than 255 characters`)
+        moved += affected(await db.update(media).set({ folder: path, _updatedAt: new Date().toISOString() }).where(and(eq(media.folder, folder), visible)))
+      }
+      return moved
+    },
+
     async update(id: string, changes: MediaChanges): Promise<MediaItem | undefined> {
       await db.update(media).set({ ...changes, _updatedAt: new Date().toISOString() }).where(mine(id))
       return this.get(id)
