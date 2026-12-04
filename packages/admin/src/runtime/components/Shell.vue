@@ -4,7 +4,7 @@
        narrow screen → navigation opens from a menu button in a drawer -->
 <script setup lang="ts">
 import type { NavigationItem } from '../composables/useAtelierNavigation'
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import { NuxtLink } from '#components'
 import { navigateTo, useRoute } from '#imports'
 import { useAppearance } from '../appearance'
@@ -21,8 +21,10 @@ import Icon from './Icon'
 import NotificationBell from './NotificationBell.vue'
 import PasskeysModal from './PasskeysModal.vue'
 import { useAdminI18n } from '../i18n'
+import { hasSeen, startTour, tourOptions } from '../tours'
 
 const { t } = useAdminI18n()
+const shell = useTemplateRef<HTMLElement>('shell')
 
 const route = useRoute()
 const { base, passkeys } = useAtelierAdmin()
@@ -65,8 +67,30 @@ const topEntries = computed(() => groups.value.map(g => ({
   current: g.items.some(isCurrent),
   menu: g.items.map(i => ({ label: i.label, onSelect: () => navigateTo(i.to) })),
 })))
+// the current page's tour: from the account menu, and by itself on a person's first visit
+const tours = tourOptions()
+const tour = computed(() => {
+  const path = route.path.slice(base.length).replace(/\/$/, '')
+  return !tours ? undefined : path === '' ? 'home' as const : /^\/collections\/[^/]+$/.test(path) ? 'list' as const : /^\/(?:collections\/[^/]+\/[^/]+|singletons\/[^/]+)$/.test(path) ? 'entry' as const : undefined
+})
+const tourNow = () => tour.value && shell.value && startTour(tour.value, shell.value, t)
+if (tours && tours.auto && !navigator.webdriver) { // not in automated browsers (end-to-end tests)
+  watch(tour, async (name) => {
+    if (!name || hasSeen(name))
+      return
+    await nextTick()
+    // once the page has loaded (nothing busy), if the person is still on it
+    for (let i = 0; i < 25 && shell.value?.querySelector('[aria-busy="true"]'); i++)
+      await new Promise(resolve => setTimeout(resolve, 200))
+    await new Promise(resolve => setTimeout(resolve, 300))
+    if (tour.value === name && !hasSeen(name))
+      void tourNow()
+  }, { immediate: true })
+}
+
 const passkeysOpen = ref(false)
 const account = computed(() => [
+  ...tour.value ? [{ label: t('tour.start'), onSelect: () => void tourNow() }] : [],
   { label: t('common.appearance'), onSelect: openModal },
   ...passkeys ? [{ label: t('passkeys.title'), onSelect: () => (passkeysOpen.value = true) }] : [],
   { separator: true as const },
@@ -76,6 +100,7 @@ const account = computed(() => [
 
 <template>
   <div
+    ref="shell"
     class="app-shell"
     :data-nav="nav"
     :data-sidebar="sidebar"
@@ -101,6 +126,7 @@ const account = computed(() => [
       <nav
         class="app-nav"
         :aria-label="t('nav.label')"
+        data-tour="nav"
       >
         <div
           v-for="g in groups"
@@ -135,6 +161,7 @@ const account = computed(() => [
           :items="account"
           trigger-variant="ghost"
           class="app-account"
+          data-tour="account"
         >
           <template #trigger>
             <span
@@ -155,6 +182,7 @@ const account = computed(() => [
         <button
           type="button"
           class="app-icon-button app-menu-toggle"
+          data-tour="nav"
           :aria-label="t('nav.open')"
           :aria-expanded="drawerOpen"
           @click="drawerOpen = true"
@@ -176,6 +204,7 @@ const account = computed(() => [
           <nav
             class="app-topbar__nav"
             :aria-label="t('nav.label')"
+            data-tour="nav"
           >
             <template
               v-for="e in topEntries"
@@ -207,6 +236,7 @@ const account = computed(() => [
           <button
             type="button"
             class="app-icon-button"
+            data-tour="search"
             :aria-label="t('globalSearch.open')"
             aria-haspopup="dialog"
             @click="searching = true"
@@ -222,10 +252,11 @@ const account = computed(() => [
             data-site-switcher
             @update:model-value="switchSite"
           />
-          <NotificationBell />
+          <NotificationBell data-tour="notifications" />
           <button
             type="button"
             class="app-icon-button"
+            data-tour="appearance"
             :aria-label="t('common.appearance')"
             aria-haspopup="dialog"
             @click="openModal"
@@ -240,6 +271,7 @@ const account = computed(() => [
               :items="account"
               trigger-variant="ghost"
               class="app-account"
+              data-tour="account"
             >
               <template #trigger>
                 {{ user?.name || user?.email }}

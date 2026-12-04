@@ -8,6 +8,7 @@
 //       tokens: { '--accent-primary-base': '#e4572e' }, // crystal-neuo tokens
 //       appearance: { material: 'folio', nav: 'top' },   // the default appearance, before a viewer picks theirs
 //       language: 'de',                                 // the default admin language (one installed)
+//       tours: { auto: false },                         // guided tours from the account menu only (false: none)
 //     },
 //   })
 import type { Appearance } from './appearance'

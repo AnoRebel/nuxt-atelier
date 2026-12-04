@@ -98,6 +98,7 @@ const bulk = computed(() => [
         v-if="type.can.create"
         :to="type.localized ? `${to('collections', name, 'new')}?locale=${localeChoice}` : to('collections', name, 'new')"
         class="cn-button cn-button--primary cn-button--size-md"
+        data-tour="new"
       >
         <Icon name="plus" />
         {{ t('list.new') }}
@@ -137,6 +138,7 @@ const bulk = computed(() => [
         </CnMenu>
         <CnButton
           variant="secondary"
+          data-tour="columns"
           @click="columnsOpen = true"
         >
           <Icon name="columns-3" />

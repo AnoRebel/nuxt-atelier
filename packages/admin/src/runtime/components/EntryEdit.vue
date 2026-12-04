@@ -257,6 +257,7 @@ async function remove() {
         :variant="type.versioned && type.can.publish && !edit.isNew.value ? 'secondary' : 'primary'"
         :loading="submitting"
         shortcut="mod+s"
+        data-tour="save"
       >
         {{ type.versioned ? t('entry.saveDraft') : t('common.save') }}
       </CnButton>
@@ -264,6 +265,7 @@ async function remove() {
         v-if="type.versioned && type.can.publish && !edit.isNew.value"
         :disabled="dirty || presence.lockedByOther.value || !edit.unpublished.value"
         :loading="edit.publish.isPending.value"
+        data-tour="publish"
         @click="run('publish')"
       >
         {{ t('entry.publish') }}

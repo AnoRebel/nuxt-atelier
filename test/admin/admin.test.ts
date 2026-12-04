@@ -603,6 +603,21 @@ describe('admin', async () => {
     await rita.locator('[data-locked]').waitFor({ state: 'detached', timeout: 25_000 })
     await expect.poll(() => rita.getByLabel('Title *').isDisabled(), { timeout: 5_000 }).toBe(false)
   }, 60_000)
+  it('plays the page\'s tour from the account menu, step by step, over the admin', async () => {
+    const page = await signIn()
+    await page.goto(url('/admin/collections/posts'))
+    await page.locator('[data-tour="account"]').getByRole('button').first().click()
+    await page.getByRole('menuitem', { name: 'Show me around' }).click()
+    const popover = page.locator('.driver-popover.atelier-tour')
+    await popover.getByText('Add an entry').waitFor()
+    await expect.poll(() => popover.locator('.driver-popover-progress-text').textContent()).toMatch(/^1 of \d$/)
+    await popover.getByRole('button', { name: 'Next' }).click()
+    await popover.getByText('Find entries').waitFor()
+    await page.keyboard.press('Escape')
+    await popover.waitFor({ state: 'detached' })
+    expect(await page.locator('style[data-atelier-admin-tour]').count()).toBe(0) // its stylesheet leaves with it
+  })
+
   it('starts a new entry from a template, and saves an entry as one', async () => {
     const page = await signIn()
     await page.goto(url('/admin/collections/posts/new'))

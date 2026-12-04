@@ -98,7 +98,8 @@
         "@iconify-json/lucide": "1.2.148",
         "@crystal-neuo/css": "4.5.0",
         "@crystal-neuo/tokens": "4.5.0",
-        "@crystal-neuo/vue": "4.5.0"
+        "@crystal-neuo/vue": "4.5.0",
+        "driver.js": "1.14.0"
       },
       "seo": {
         "@nuxtjs/robots": "7.0.2",

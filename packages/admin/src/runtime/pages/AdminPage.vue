@@ -30,7 +30,7 @@ provide(ADMIN_PORTAL, portal)
 let watcher: MutationObserver | undefined
 if (import.meta.dev) {
   watcher = new MutationObserver(records => records.flatMap(r => [...r.addedNodes]).forEach((node) => {
-    if (node instanceof HTMLElement && node !== host && (node.matches('[role="dialog"], [role="menu"], [role="listbox"], [popover], [data-radix-popper-content-wrapper], [data-reka-popper-content-wrapper]') || node.querySelector('[role="dialog"], [role="menu"], [role="listbox"]')))
+    if (node instanceof HTMLElement && node !== host && !node.matches('[class*="driver-"]') && (node.matches('[role="dialog"], [role="menu"], [role="listbox"], [popover], [data-radix-popper-content-wrapper], [data-reka-popper-content-wrapper]') || node.querySelector('[role="dialog"], [role="menu"], [role="listbox"]')))
       console.warn('[@nuxt-atelier/admin] An overlay was added to the page\'s <body>, outside the admin, where its styles don\'t apply. Render it in the admin with useAtelierAdminPortal() as its teleport target.', node)
   }))
   watcher.observe(document.body, { childList: true })

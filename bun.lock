@@ -78,6 +78,7 @@
         "@tiptap/pm": "catalog:editor",
         "@tiptap/starter-kit": "catalog:editor",
         "@tiptap/vue-3": "catalog:editor",
+        "driver.js": "catalog:admin",
       },
       "devDependencies": {
         "@nuxt/schema": "catalog:",
@@ -602,6 +603,7 @@
       "@iconify-json/lucide": "1.2.148",
       "@tanstack/vue-form": "1.33.5",
       "@tanstack/vue-query": "5.105.0",
+      "driver.js": "1.14.0",
     },
     "ai": {
       "ai": "7.0.159",
@@ -2326,6 +2328,8 @@
     "dot-prop": ["dot-prop@10.2.0", "", { "dependencies": { "type-fest": "^5.0.0" } }, "sha512-BTJ9aZYL3vCfZlZOBLy9v8TUqWGQ0pzFnygKwFZt5udj6viBoFIBviKPUoZLDCPn1FoXffv6McQFDenrm5Krfw=="],
 
     "dotenv": ["dotenv@17.4.2", "", {}, "sha512-nI4U3TottKAcAD9LLud4Cb7b2QztQMUEfHbvhTH09bqXTxnSie8WnjPALV/WMCrJZ6UV/qHJ6L03OqO3LcdYZw=="],
+
+    "driver.js": ["driver.js@1.14.0", "", {}, "sha512-BnCFuNU8QO2rrYiDra43Ortx6D6chqMvEMF1q3fWQfsC3xNyCX4T1P1vZDTXTxGdtcXh2v5r11hxSpNLF3DJVw=="],
 
     "drizzle-kit": ["drizzle-kit@1.0.0-rc.5", "", { "peerDependencies": { "drizzle-orm": ">=1.0.0-rc.5" }, "optionalPeers": ["drizzle-orm"], "bin": { "drizzle-kit": "bin.cjs" } }, "sha512-8glQN7iFK3e1aOIoRit1NtslcsqE/rnlqNw/1jUC5Ph4RFVh/E5Jricxd6Nu2ugj2HlFZlZ6O4006AwqJ9e24g=="],
 
