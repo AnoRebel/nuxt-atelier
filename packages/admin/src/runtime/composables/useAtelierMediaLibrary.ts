@@ -40,6 +40,9 @@ export interface MediaListState {
 /** Files above this go up in resumable chunks of this size. */
 export const CHUNK = 5 * 1024 * 1024
 
+// folders made in this tab that hold no file yet (shared by the library and a file's details)
+const made = ref<string[]>([])
+
 export function useAtelierMediaLibrary(initial: Partial<MediaListState> = {}) {
   const client = useQueryClient()
   const state = reactive<MediaListState>({ search: '', folder: '', tag: '', kind: '', page: 1, pageSize: 40, ...initial })
@@ -62,6 +65,22 @@ export function useAtelierMediaLibrary(initial: Partial<MediaListState> = {}) {
     placeholderData: keepPreviousData,
   })
   const refresh = () => client.invalidateQueries({ queryKey: ['atelier', 'media'] })
+
+  // folders: the paths files are in (with each level above them), and those made here that hold no file yet
+  const folderList = useQuery({
+    queryKey: ['atelier', 'media', 'folders'],
+    queryFn: () => atelierFetch<{ folders: { folder: string, count: number }[] }>('/media/folders'),
+  })
+  /** Every folder, with how many files it and the folders in it hold. */
+  const folders = computed(() => folderTree([...(folderList.data.value?.folders ?? []), ...made.value.map(folder => ({ folder, count: 0 }))]))
+  /** The folders directly in `state.folder`. */
+  const subfolders = computed(() => folders.value.filter(f => parentOf(f.folder) === state.folder))
+  /** Makes a folder in the current one and opens it: it lasts once a file is in it. */
+  function makeFolder(name: string) {
+    const path = state.folder ? `${state.folder}/${name}` : name
+    made.value = [...new Set([...made.value, path])]
+    state.folder = path
+  }
 
   /** Uploads in progress, by file name: the share sent so far, 0 to 1. */
   const progress = ref<Record<string, number>>({})
@@ -107,6 +126,9 @@ export function useAtelierMediaLibrary(initial: Partial<MediaListState> = {}) {
     total: computed(() => list.data.value?.total ?? 0),
     pages: computed(() => Math.max(1, Math.ceil((list.data.value?.total ?? 0) / state.pageSize))),
     loading: list.isPending,
+    folders,
+    subfolders,
+    makeFolder,
     upload,
     progress,
     update: useMutation({
@@ -129,4 +151,16 @@ export function useAtelierMediaItem(id: () => string | null | undefined) {
     queryFn: () => atelierFetch<MediaItem>(`/media/${encodeURIComponent(id()!)}`),
     enabled: computed(() => !!id()),
   })
+}
+
+const parentOf = (path: string) => path.includes('/') ? path.slice(0, path.lastIndexOf('/')) : ''
+
+/** Folders with each level above them added (`a/b` brings `a`), and counts that include the folders inside. */
+export function folderTree(list: { folder: string, count: number }[]): { folder: string, name: string, count: number }[] {
+  const counts = new Map<string, number>()
+  for (const { folder, count } of list) {
+    for (let path = folder; path; path = parentOf(path))
+      counts.set(path, (counts.get(path) ?? 0) + count)
+  }
+  return [...counts].map(([folder, count]) => ({ folder, name: folder.slice(folder.lastIndexOf('/') + 1), count })).toSorted((a, b) => a.folder.localeCompare(b.folder))
 }

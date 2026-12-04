@@ -534,6 +534,42 @@ describe('admin', async () => {
     await page.getByText('File deleted').waitFor()
   })
 
+  it('makes media folders, uploads into them and lists them with their files', async () => {
+    const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64')
+    const page = await signIn()
+    await page.goto(url('/admin/media'))
+    await page.locator('[data-new-folder]').click()
+    const dialog = page.getByRole('dialog', { name: 'New folder' })
+    await dialog.getByLabel('Name').fill('team')
+    await dialog.getByRole('button', { name: 'Make folder' }).click()
+    const crumbs = page.locator('[data-media-folders]')
+    expect(await crumbs.getByRole('button', { name: 'team' }).getAttribute('aria-current')).toBe('location')
+    await page.getByText('Nothing in this folder yet').waitFor()
+    // a folder inside it
+    await page.locator('[data-new-folder]').click()
+    await dialog.getByLabel('Name').fill('2026')
+    await dialog.getByRole('button', { name: 'Make folder' }).click()
+    await crumbs.getByRole('button', { name: '2026' }).waitFor()
+    await page.locator('[data-media-upload]').setInputFiles({ name: 'ada-portrait.png', mimeType: 'image/png', buffer: png })
+    await page.getByText('1 uploaded').waitFor()
+    await page.getByRole('button', { name: /ada-portrait\.png/ }).waitFor()
+    const folders = await page.evaluate(async () => (await (await window.fetch('/api/_atelier/media/folders')).json()).folders as { folder: string, count: number }[])
+    expect(folders).toContainEqual({ folder: 'team/2026', count: 1 })
+
+    // from the top, after a reload: the folder, counting the file in the folder inside it
+    await page.reload()
+    await crumbs.getByRole('button', { name: 'All files' }).click()
+    const team = page.locator('[data-folder="team"]')
+    expect(await team.textContent()).toContain('1 file')
+    await team.click()
+    await page.locator('[data-folder="team/2026"]').click()
+    await page.getByRole('button', { name: /ada-portrait\.png/ }).click()
+    expect(await page.locator('[data-media-details]').getByLabel('Folder').inputValue()).toBe('team/2026')
+    await page.locator('[data-media-details]').getByRole('button', { name: 'Delete' }).click()
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click()
+    await page.getByText('File deleted').waitFor()
+  })
+
   it('edits rich text with the editor, storing ProseMirror JSON', async () => {
     const page = await signIn()
     await page.goto(url('/admin/collections/posts/new'))

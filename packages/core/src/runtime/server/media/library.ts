@@ -366,6 +366,11 @@ export function createMediaLibrary(driver: AtelierDriver, storage: StorageDriver
       }
     },
 
+    /** The folders files are in ('' is the top level), each with how many files, by path. */
+    async folders(): Promise<{ folder: string, count: number }[]> {
+      const rows: { folder: unknown, count: unknown }[] = await db.select({ folder: media.folder, count: sql<number>`count(*)` }).from(media).where(visible).groupBy(media.folder).orderBy(media.folder)
+      return rows.map(r => ({ folder: r.folder as string, count: Number(r.count) }))
+    },
     async update(id: string, changes: MediaChanges): Promise<MediaItem | undefined> {
       await db.update(media).set({ ...changes, _updatedAt: new Date().toISOString() }).where(mine(id))
       return this.get(id)

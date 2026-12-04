@@ -19,7 +19,7 @@ const emit = defineEmits<{ close: [] }>()
 const { t } = useAdminI18n()
 const { manages } = useAtelierPermissions()
 const { schema } = useAtelierAdminSchema()
-const { update, remove, usage } = useAtelierMediaLibrary()
+const { update, remove, usage, folders } = useAtelierMediaLibrary()
 const toast = useAdminToast()
 const canEdit = computed(() => manages('media'))
 const open = computed({ get: () => !!props.item, set: (on: boolean) => !on && emit('close') })
@@ -173,8 +173,18 @@ async function confirmDelete() {
         <CnInput
           v-model="form.folder"
           :label="t('media.folder')"
+          :hint="t('media.folderHint')"
           :disabled="!canEdit"
+          list="atelier-media-folders"
+          pattern="(?:[A-Za-z0-9_\-]+(?:/[A-Za-z0-9_\-]+)*)?"
         />
+        <datalist id="atelier-media-folders">
+          <option
+            v-for="f in folders"
+            :key="f.folder"
+            :value="f.folder"
+          />
+        </datalist>
         <CnInput
           v-model="form.tags"
           :label="t('media.tags')"

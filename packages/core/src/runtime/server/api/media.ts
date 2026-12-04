@@ -1,6 +1,7 @@
 // The media library:
 //   GET     /api/_atelier/media                   ?filter&sort&limit&offset&cursor (the query language on the media fields)
 //   POST    /api/_atelier/media?filename=photo.jpg&folder=&private=true&shared=true   the request body is the file (shared: every site's, with sites)
+//   GET     /api/_atelier/media/folders           the folders files are in, each with how many: { folders: [{ folder, count }] }
 //   GET     /api/_atelier/media/<id>
 //   PATCH   /api/_atelier/media/<id>              { title, alt, caption, credits, folder, tags, focal, private }
 //   GET     /api/_atelier/media/<id>/usage        the entries using it, and in which field
@@ -124,6 +125,8 @@ export default defineEventHandler(async (event) => {
   try {
     if (id === 'uploads')
       return await uploadRequest()
+    if (id === 'folders' && !sub && method === 'GET')
+      return { folders: await library.folders() }
     if (!id && method === 'GET') {
       const query = validated(ListParams, getQuery(event))
       const page = await library.list({ ...query, limit: Math.min(query.limit ?? 50, limits().maxPageSize) })

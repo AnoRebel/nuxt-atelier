@@ -1887,3 +1887,75 @@ button:not(:disabled),
   z-index: 1;
   background: var(--surface-app);
 }
+
+/* media folders: where we are, and the folders in it */
+.app-crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--type-body-sm);
+}
+.app-crumbs__item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--content-secondary);
+  font: inherit;
+  cursor: pointer;
+}
+.app-crumbs__item:hover {
+  background: var(--state-layer-hover);
+  color: var(--content-primary);
+}
+.app-crumbs__item[aria-current] {
+  color: var(--content-primary);
+  font-weight: var(--weight-semibold);
+}
+.app-crumbs__item:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+.app-crumbs__sep {
+  color: var(--content-tertiary, var(--content-secondary));
+}
+.app-folders {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 11rem), 1fr));
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.app-folder {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: var(--space-2);
+  inline-size: 100%;
+  color: var(--content-primary);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.app-folder > .app-muted {
+  grid-column: 2;
+  font-size: var(--type-caption, var(--type-body-sm));
+}
+.app-folder__name {
+  overflow: hidden;
+  font-weight: var(--weight-semibold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.app-folder:hover {
+  background: color-mix(in srgb, var(--state-layer-hover), var(--surface-raised));
+}
+.app-folder:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}

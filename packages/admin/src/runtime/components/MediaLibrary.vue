@@ -7,7 +7,7 @@ import { computed, ref } from 'vue'
 import { useRoute } from '#imports'
 import { useAtelierMediaLibrary } from '../composables/useAtelierMediaLibrary'
 import { useAtelierPermissions } from '../composables/useAtelierPermissions'
-import { Button as CnButton, Input as CnInput, Progress as CnProgress, Select as CnSelect } from '@crystal-neuo/vue'
+import { Button as CnButton, Input as CnInput, Modal as CnModal, Progress as CnProgress, Select as CnSelect } from '@crystal-neuo/vue'
 import { useAdminI18n } from '../i18n'
 import { useAdminToast } from '../toast'
 import Icon from './Icon'
@@ -28,6 +28,19 @@ const toast = useAdminToast()
 const open = ref<MediaItem | null>(null)
 const fileInput = ref<HTMLInputElement | null>(null)
 const dragging = ref(false)
+
+// the folders: where we are (from the top), the folders in it, and a new one
+const crumbs = computed(() => state.folder ? state.folder.split('/').map((name, i, all) => ({ name, path: all.slice(0, i + 1).join('/') })) : [])
+const naming = ref(false)
+const folderName = ref('')
+const nameValid = computed(() => /^[\w-]+$/.test(folderName.value))
+function makeFolder() {
+  if (!nameValid.value)
+    return
+  library.makeFolder(folderName.value)
+  naming.value = false
+  folderName.value = ''
+}
 
 const kinds = computed(() => [
   { value: '', label: t('media.kind.all') },
@@ -92,12 +105,6 @@ const choose = (item: MediaItem) => props.picking ? emit('choose', item) : (open
           :options="kinds"
         />
         <CnInput
-          v-model="state.folder"
-          :aria-label="t('media.folder')"
-          :placeholder="t('media.folder')"
-          class="app-media-filter"
-        />
-        <CnInput
           v-model="state.tag"
           :aria-label="t('media.tag')"
           :placeholder="t('media.tag')"
@@ -105,7 +112,15 @@ const choose = (item: MediaItem) => props.picking ? emit('choose', item) : (open
         />
         <template v-if="manages('media')">
           <CnButton
+            variant="secondary"
             class="app-toolbar__end"
+            data-new-folder
+            @click="naming = true"
+          >
+            <Icon name="folder-plus" />
+            {{ t('media.newFolder') }}
+          </CnButton>
+          <CnButton
             :title="t('media.drop')"
             @click="fileInput?.click()"
           >
@@ -122,6 +137,58 @@ const choose = (item: MediaItem) => props.picking ? emit('choose', item) : (open
           >
         </template>
       </div>
+      <nav
+        class="app-crumbs"
+        :aria-label="t('media.folders')"
+        data-media-folders
+      >
+        <button
+          type="button"
+          class="app-crumbs__item"
+          :aria-current="state.folder ? undefined : 'location'"
+          @click="state.folder = ''"
+        >
+          <Icon name="folder" />
+          {{ t('media.allFiles') }}
+        </button>
+        <template
+          v-for="crumb in crumbs"
+          :key="crumb.path"
+        >
+          <span
+            class="app-crumbs__sep"
+            aria-hidden="true"
+          >/</span>
+          <button
+            type="button"
+            class="app-crumbs__item"
+            :aria-current="crumb.path === state.folder ? 'location' : undefined"
+            @click="state.folder = crumb.path"
+          >
+            {{ crumb.name }}
+          </button>
+        </template>
+      </nav>
+      <ul
+        v-if="library.subfolders.value.length"
+        class="app-folders"
+      >
+        <li
+          v-for="folder in library.subfolders.value"
+          :key="folder.folder"
+        >
+          <button
+            type="button"
+            class="cn-card cn-card--raised cn-card--size-sm app-folder"
+            :data-folder="folder.folder"
+            @click="state.folder = folder.folder"
+          >
+            <Icon name="folder" />
+            <span class="app-folder__name">{{ folder.name }}</span>
+            <span class="app-muted">{{ folder.count === 1 ? t('media.filesOne') : t('media.files', { count: folder.count }) }}</span>
+          </button>
+        </li>
+      </ul>
       <CnProgress
         v-for="(share, name) in library.progress.value"
         :key="name"
@@ -136,14 +203,20 @@ const choose = (item: MediaItem) => props.picking ? emit('choose', item) : (open
         @choose="choose"
       />
       <div
-        v-if="!library.loading.value && !library.items.value.length"
+        v-if="!library.loading.value && !library.items.value.length && !(state.folder && !state.search && !state.tag && !state.kind)"
         class="app-empty"
       >
         <Icon name="image" />
         <p class="app-empty__title">
-          {{ state.search || state.folder || state.tag || state.kind ? t('media.noMatches') : t('media.empty') }}
+          {{ state.search || state.tag || state.kind ? t('media.noMatches') : t('media.empty') }}
         </p>
       </div>
+      <p
+        v-if="state.folder && !library.loading.value && !library.items.value.length && !state.search && !state.tag && !state.kind"
+        class="app-muted"
+      >
+        {{ t('media.emptyFolder') }}
+      </p>
       <TablePager
         v-if="library.total.value"
         v-model:page="state.page"
@@ -159,6 +232,39 @@ const choose = (item: MediaItem) => props.picking ? emit('choose', item) : (open
         {{ t('media.drop') }}
       </p>
     </div>
+    <CnModal
+      v-model:open="naming"
+      :title="t('media.newFolder')"
+      size="sm"
+    >
+      <form
+        class="app-stack"
+        @submit.prevent="makeFolder"
+      >
+        <CnInput
+          v-model="folderName"
+          :label="t('media.folderName')"
+          :hint="state.folder ? t('media.folderIn', { folder: state.folder }) : t('media.folderNameHint')"
+          pattern="[A-Za-z0-9_\-]+"
+          required
+          autofocus
+        />
+        <div class="cn-modal__actions">
+          <CnButton
+            variant="ghost"
+            @click="naming = false"
+          >
+            {{ t('common.cancel') }}
+          </CnButton>
+          <CnButton
+            type="submit"
+            :disabled="!nameValid"
+          >
+            {{ t('media.makeFolder') }}
+          </CnButton>
+        </div>
+      </form>
+    </CnModal>
     <MediaDetails
       v-if="!picking"
       :item="open"
