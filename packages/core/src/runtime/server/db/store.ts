@@ -768,24 +768,48 @@ export function createEntryStore(driver: AtelierDriver, schema: ContentSchema, o
       const [saved] = plan.ids
       // errors go on the first placeholder's field (a fixed path, like a singleton's "/", has none)
       const fieldOf = (locale: string) => /\{([a-z][a-z0-9]*)\}/i.exec(patterns(route).find(([l]) => l === locale)![1])?.[1] ?? ''
-      const whose = (row: RouteRow) => row.sourceId === saved ? 'The URL' : `The URL of entry "${row.sourceId}", below this one,`
-      const errors: FieldError[] = []
-      for (const row of plan.rows) {
-        if (row.path.length > MAX_PATH)
-          errors.push({ path: fieldOf(row.locale), message: `${whose(row)} would be longer than ${MAX_PATH} characters` })
-      }
       // ponytail: with sites, a shared type's path is checked against this site's paths only, not every site's
       const taken: RouteRow[] = await q.select().from(routes).where(and(inArray(routes.path, [...new Set(plan.rows.map(p => p.path))]), visibleSites(routes)))
+      const problems: { row: RouteRow, other?: RouteRow }[] = plan.rows.filter(row => row.path.length > MAX_PATH).map(row => ({ row }))
       for (const row of plan.rows) {
       // rows of the entries this save moves are replaced, so they don't count
         const other = taken.find(t => t.path === row.path && !(t.source === plan.source && plan.ids.includes(t.sourceId))
           && (t.locale === row.locale || t.locale === '' || row.locale === ''))
         ?? plan.rows.find(r => r !== row && r.sourceId !== row.sourceId && r.path === row.path && (r.locale === row.locale || r.locale === '' || row.locale === ''))
         if (other)
-          errors.push({ path: fieldOf(row.locale), message: `${whose(row)} ${row.path}${row.locale ? ` (${row.locale})` : ''} is already used by ${other.source in schema.singletons ? `singleton "${other.source}"` : `entry "${other.sourceId}" in "${other.source}"`}` })
+          problems.push({ row, other })
       }
-      if (errors.length)
-        throw new ValidationError(errors)
+      if (!problems.length)
+        return
+      // entries are named by their title, as editors know them
+      const named = await titles(q, problems.flatMap(({ row, other }) => [...row.sourceId === saved ? [] : [row], ...other && !(other.source in schema.singletons) ? [other] : []]))
+      const entry = (r: RouteRow) => `entry "${named.get(`${r.source}:${r.sourceId}`) ?? r.sourceId}"`
+      const whose = (row: RouteRow) => row.sourceId === saved ? 'The URL' : `The URL of ${entry(row)}, below this one,`
+      throw new ValidationError(problems.map(({ row, other }) => ({
+        path: fieldOf(row.locale),
+        message: !other
+          ? `${whose(row)} would be longer than ${MAX_PATH} characters`
+          : `${whose(row)} ${row.path}${row.locale ? ` (${row.locale})` : ''} is already used by ${other.source in schema.singletons ? `singleton "${other.source}"` : `${entry(other)} in "${other.source}"`}`,
+      })))
+    }
+
+    /** Entries' titles (`title`, `name`, `label`, else the first text field), by `source:id`; untitled ones are left out. */
+    async function titles(q: Db, refs: { source: string, sourceId: string }[]): Promise<Map<string, string>> {
+      const named = new Map<string, string>()
+      for (const source of new Set(refs.map(r => r.source))) {
+        const fields = schema.collections[source]?.fields
+        if (!fields)
+          continue
+        const key = ['title', 'name', 'label'].find(k => k in fields) ?? Object.keys(fields).find(k => ['text', 'slug', 'textarea'].includes(fields[k]!.type))
+        if (!key)
+          continue
+        for (const [id, found] of await readMany(q, source, refs.filter(r => r.source === source).map(r => r.sourceId))) {
+          const title = found.data[key]
+          if (typeof title === 'string' && title)
+            named.set(`${source}:${id}`, title)
+        }
+      }
+      return named
     }
 
     /**

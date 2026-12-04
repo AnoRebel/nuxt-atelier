@@ -130,7 +130,7 @@ await page.getByLabel('Slug *').fill('city-meets-countryside')
 await page.getByRole('button', { name: 'Save draft' }).click()
 await page.locator('[role="alert"]').first().waitFor()
 await settle()
-await page.getByLabel('Slug *').scrollIntoViewIfNeeded()
+await page.getByLabel('Slug *').evaluate(input => input.scrollIntoView({ block: 'center' }))
 await shot('admin-address-taken')
 await page.getByLabel('Slug *').fill(slug) // back as it was: nothing left unsaved
 

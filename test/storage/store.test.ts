@@ -250,7 +250,7 @@ describe.each(engines)('%s entry store', (_, url) => {
 
     const taken = await store.save('pages', { data: { slug: 'about' } }).catch(e => e)
     expect(taken).toBeInstanceOf(ValidationError)
-    expect(taken.errors).toEqual([{ path: 'slug', message: `The URL /about is already used by entry "${page.id}" in "pages"` }])
+    expect(taken.errors).toEqual([{ path: 'slug', message: `The URL /about is already used by entry "about" in "pages"` }])
 
     const moved = await store.save('pages', { id: page.id, version: 1, data: { slug: 'about-us' } })
     expect(moved.path).toBe('/about-us')
@@ -274,10 +274,10 @@ describe.each(engines)('%s entry store', (_, url) => {
     expect((await store.resolve('/what-we-do/design/ux'))!.id).toBe(ux.id)
 
     // moving a branch: refused when an entry below it would land on a taken URL
-    const place = await store.save('places', { data: { slug: 'ux' } }) // /places/ux in English
+    await store.save('places', { data: { slug: 'ux' } }) // /places/ux in English
     const refused = await store.save('sections', { id: design.id, version: 1, data: { slug: 'places' } }).catch(e => e)
     expect(refused).toBeInstanceOf(ValidationError)
-    expect(refused.errors).toEqual([{ path: 'slug', message: `The URL of entry "${ux.id}", below this one, /places/ux is already used by entry "${place.id}" in "places"` }])
+    expect(refused.errors).toEqual([{ path: 'slug', message: `The URL of entry "ux", below this one, /places/ux is already used by entry "ux" in "places"` }])
     const moved = await store.save('sections', { id: design.id, version: 1, data: { slug: 'studio' } }) // to the top level
     expect(moved.path).toBe('/studio')
     expect((await store.get('sections', ux.id))!.path).toBe('/studio/ux')
@@ -350,7 +350,7 @@ describe.each(engines)('%s entry store', (_, url) => {
     expect(refused.errors).toEqual([{ path: 'title', message: 'already used by another entry' }])
     const titled = await store.save('posts', { id: b.id, version: 1, data: { slug: 'a', title: 'Different' } })
     expect((await store.publish('posts', b.id, { version: titled.version }).catch(e => e)).errors)
-      .toEqual([{ path: 'slug', message: `The URL /posts/a is already used by entry "${a.id}" in "posts"` }])
+      .toEqual([{ path: 'slug', message: `The URL /posts/a is already used by entry "Shared" in "posts"` }]) // the published title: the version that has the URL
     expect(await store.get('posts', b.id)).toBeUndefined() // nothing published
   })
 
