@@ -67,7 +67,10 @@ export function dialectOf(url: string): Dialect {
 
 /** Hides the password in a connection URL, for error messages. */
 export function redact(url: string): string {
-  return url.replace(/\/\/([^:/@]+):[^/]*@/, '//$1:***@') // greedy: a password may contain @
+  return url
+    .replace(/\/\/([^:/@]+):[^/]*@/, '//$1:***@') // greedy: a password may contain @
+    // a token or password in the query, like Turso's `?authToken=`
+    .replace(/([?&](?:auth[_-]?token|token|password|secret|key)=)[^&#]*/gi, '$1***')
 }
 
 async function load<T>(loaders: DriverLoaders, name: keyof DriverLoaders, pkg: string): Promise<T> {

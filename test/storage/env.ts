@@ -18,6 +18,7 @@ const servers = {
   postgres: process.env.ATELIER_TEST_POSTGRES_URL,
   mysql: process.env.ATELIER_TEST_MYSQL_URL,
   mariadb: process.env.ATELIER_TEST_MARIADB_URL,
+  libsql: process.env.ATELIER_TEST_LIBSQL_URL, // Turso's server, by its remote protocol
 }
 
 if (process.env.CI) {

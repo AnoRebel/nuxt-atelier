@@ -2,6 +2,7 @@
 #   ATELIER_TEST_POSTGRES_URL=postgres://atelier:atelier@127.0.0.1:54932/atelier
 #   ATELIER_TEST_MYSQL_URL=mysql://atelier:atelier@127.0.0.1:53906/atelier
 #   ATELIER_TEST_MARIADB_URL=mariadb://atelier:atelier@127.0.0.1:53907/atelier
+#   ATELIER_TEST_LIBSQL_URL=libsql://127.0.0.1:58080?tls=0   (the libSQL server Turso runs)
 #   ATELIER_TEST_S3_URL=http://atelier:atelier-secret@127.0.0.1:59000/atelier   (RustFS: S3-compatible media storage)
 # CI runs the same images as service containers (.github/workflows/ci.yml).
 name: atelier-test
@@ -21,6 +22,9 @@ services:
     environment: { MARIADB_USER: atelier, MARIADB_PASSWORD: atelier, MARIADB_DATABASE: atelier, MARIADB_ROOT_PASSWORD: root }
     ports: ['127.0.0.1:53907:3306']
     healthcheck: { test: [CMD, healthcheck.sh, --connect, --innodb_initialized], interval: 2s, retries: 60 }
+  libsql:
+    image: ghcr.io/tursodatabase/libsql-server:v0.24.32
+    ports: ['127.0.0.1:58080:8080']
   # MinIO no longer publishes its images: RustFS is S3-compatible, with the same port and credentials
   s3:
     image: rustfs/rustfs:1.0.4

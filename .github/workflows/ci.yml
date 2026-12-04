@@ -37,10 +37,15 @@ jobs:
         env: { MARIADB_USER: atelier, MARIADB_PASSWORD: atelier, MARIADB_DATABASE: atelier, MARIADB_ROOT_PASSWORD: root }
         ports: ['3307:3306']
         options: --health-cmd "healthcheck.sh --connect --innodb_initialized" --health-interval 2s --health-retries 60
+      # the libSQL server Turso runs, reached by its remote protocol
+      libsql:
+        image: ghcr.io/tursodatabase/libsql-server:v0.24.32
+        ports: ['8080:8080']
     env:
       ATELIER_TEST_POSTGRES_URL: postgres://atelier:atelier@127.0.0.1:5432/atelier
       ATELIER_TEST_MYSQL_URL: mysql://atelier:atelier@127.0.0.1:3306/atelier
       ATELIER_TEST_MARIADB_URL: mariadb://atelier:atelier@127.0.0.1:3307/atelier
+      ATELIER_TEST_LIBSQL_URL: libsql://127.0.0.1:8080?tls=0
       ATELIER_TEST_S3_URL: http://atelier:atelier-secret@127.0.0.1:9000/atelier
     steps:
       # an S3-compatible server for the S3 storage driver (RustFS: MinIO no longer publishes images; a service

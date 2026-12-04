@@ -28,6 +28,8 @@ if (url === 'export') {
   console.log(JSON.stringify(exported.statements))
   process.exit(0)
 }
-const result = await push({ dialect: KIT_DIALECT[dialect], schema: module, url: url.replace(/^mariadb:/, 'mysql:'), force: true })
+// a libSQL server (Turso) is drizzle-kit's `turso` dialect
+const kit = url.startsWith('libsql:') ? 'turso' : KIT_DIALECT[dialect]
+const result = await push({ dialect: kit as never, schema: module, url: url.replace(/^mariadb:/, 'mysql:'), force: true })
 console.log(JSON.stringify(result))
 process.exit(result.status === 'ok' || result.status === 'no_changes' ? 0 : 1)
