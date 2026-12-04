@@ -272,6 +272,17 @@ describe('admin', async () => {
     await page.waitForURL(/\/admin\/collections\/posts\/(?!new)[^/]+$/)
   })
 
+  it('shows a collection with an image field as cards, if the viewer picks them, and remembers it', async () => {
+    const page = await signIn()
+    await page.goto(url('/admin/collections/authors'))
+    await page.getByRole('button', { name: 'Show as cards' }).click()
+    await page.locator('.app-entry-grid').getByRole('link', { name: 'Grace' }).waitFor()
+    await page.reload()
+    await page.locator('.app-entry-grid').getByRole('link', { name: 'Grace' }).waitFor()
+    await page.getByRole('button', { name: 'Show as a list' }).click()
+    await page.getByRole('row').filter({ hasText: 'Grace' }).waitFor()
+  })
+
   it('shows failed jobs on the dashboard, with a retry, and the user\'s drafts', async () => {
     await fetch('/api/test/explode', { method: 'POST' })
     const page = await signIn()

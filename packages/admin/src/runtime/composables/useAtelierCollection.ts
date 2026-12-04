@@ -21,6 +21,8 @@ export interface ListState {
   locale?: string
   /** Versioned collections: only drafts never published, published as they are, or changed since. */
   status?: 'draft' | 'published' | 'changed'
+  /** Rows, or cards with each entry's image (collections with a media field). */
+  view: 'list' | 'grid'
 }
 
 export interface BulkResult { succeeded: string[], failed: { id: string, error: AdminApiError }[] }
@@ -35,11 +37,11 @@ export function titleField(type: CollectionType | undefined): string | undefined
   return ['title', 'name', 'label'].find(k => k in type.fields) ?? keys.find(k => TEXT.has(type.fields[k]!.type))
 }
 
-interface View { columns?: string[], sort?: string }
+interface View { columns?: string[], sort?: string, view?: 'list' | 'grid' }
 function readView(key: string): View | undefined {
   try {
     const view = JSON.parse(globalThis.localStorage?.getItem(key) ?? 'null') as View | null
-    return view && typeof view === 'object' ? { columns: Array.isArray(view.columns) ? view.columns.filter(c => typeof c === 'string') : undefined, sort: typeof view.sort === 'string' ? view.sort : undefined } : undefined
+    return view && typeof view === 'object' ? { columns: Array.isArray(view.columns) ? view.columns.filter(c => typeof c === 'string') : undefined, sort: typeof view.sort === 'string' ? view.sort : undefined, view: view.view === 'grid' ? 'grid' : undefined } : undefined
   }
   catch {
     return undefined // unreadable: the defaults
@@ -58,9 +60,9 @@ export function useAtelierCollection(name: MaybeRefOrGetter<string>, initial: Pa
   const client = useQueryClient()
   const { schema } = useAtelierAdminSchema()
   const type = computed(() => schema.value?.collections.find(c => c.name === toValue(name)))
-  const state = reactive<ListState>({ page: 1, pageSize: 25, sort: '-_updatedAt', search: '', columns: [], ...initial })
+  const state = reactive<ListState>({ page: 1, pageSize: 25, sort: '-_updatedAt', search: '', columns: [], view: 'list', ...initial })
 
-  // the viewer's last columns and sort for this collection (this browser), else the type's `admin.columns`,
+  // the viewer's last columns, sort and view for this collection (this browser), else the type's `admin.columns`,
   // else its title field
   const storageKey = () => `atelier-admin-list:${toValue(name)}`
   watch(type, (t) => {
@@ -70,11 +72,12 @@ export function useAtelierCollection(name: MaybeRefOrGetter<string>, initial: Pa
     const columns = saved?.columns?.filter(c => c in t.fields)
     if (saved?.sort && !initial.sort && (saved.sort.replace(/^-/, '') in t.fields || /^-?_(?:created|updated)At$/.test(saved.sort)))
       state.sort = saved.sort
+    state.view = saved?.view ?? state.view
     state.columns = columns?.length ? columns : t.admin?.columns ?? [titleField(t)].filter((k): k is string => !!k)
   }, { immediate: true })
-  watch(() => [state.columns, state.sort] as const, ([columns, sort]) => {
+  watch(() => [state.columns, state.sort, state.view] as const, ([columns, sort, view]) => {
     if (type.value && columns.length)
-      writeView(storageKey(), { columns, sort })
+      writeView(storageKey(), { columns, sort, view })
   }, { deep: true })
   watch(() => [state.search, state.filter, state.sort, state.pageSize, state.locale, state.status], () => {
     state.page = 1

@@ -8,7 +8,7 @@ import { NuxtLink } from '#components'
 import { navigateTo } from '#imports'
 import { useAtelierAdmin } from '../composables/useAtelierAdmin'
 import { useAtelierAdminSchema } from '../composables/useAtelierAdminSchema'
-import { useAtelierCollection } from '../composables/useAtelierCollection'
+import { titleField, useAtelierCollection } from '../composables/useAtelierCollection'
 import { humanize } from '../composables/useAtelierNavigation'
 import { Badge as CnBadge, Button as CnButton, Checkbox as CnCheckbox, Input as CnInput, Menu as CnMenu, Modal as CnModal, Pagination as CnPagination, SegmentedControl as CnSegmentedControl, Select as CnSelect, Skeleton as CnSkeleton } from '@crystal-neuo/vue'
 import { useAdminToast } from '../toast'
@@ -43,6 +43,17 @@ const statusOptions = computed(() => [
   { value: 'published', label: t('status.published') },
   { value: 'changed', label: t('status.changed') },
 ])
+// collections with a media field: cards with each entry's image, if the viewer picks them
+const imageField = computed(() => Object.entries(type.value?.fields ?? {}).find(([, f]) => f.type === 'media')?.[0])
+const grid = computed(() => !!imageField.value && state.view === 'grid')
+function image(entry: Entry) {
+  const value = entry.data[imageField.value!]
+  const item = entry.media?.[String(Array.isArray(value) ? value[0] : value)]
+  return item?.mime.startsWith('image/') ? item : undefined
+}
+// a width the app's `media.widths` leaves out (or no image variants): the file itself
+const original = (e: Event, url: string) => (e.target as HTMLImageElement).src.endsWith(url) || ((e.target as HTMLImageElement).src = url)
+const cardTitle = (entry: Entry) => text(entry.data[titleField(type.value) ?? state.columns[0] ?? '']) || t('common.untitled')
 const label = (key: string) => type.value?.fields[key]?.label ?? humanize(key)
 const title = computed(() => type.value?.labels?.plural ?? humanize(props.name))
 const selected = computed(() => list.entries.value.filter(e => selection.value.has(e.id)))
@@ -153,7 +164,35 @@ const bulk = computed(() => [
             <Icon name="chevron-down" />
           </template>
         </CnMenu>
+        <div
+          v-if="imageField"
+          class="app-view-switch"
+          role="group"
+          :aria-label="t('list.view')"
+        >
+          <button
+            type="button"
+            class="app-icon-button"
+            :aria-pressed="!grid"
+            :aria-label="t('list.viewList')"
+            :title="t('list.viewList')"
+            @click="state.view = 'list'"
+          >
+            <Icon name="list" />
+          </button>
+          <button
+            type="button"
+            class="app-icon-button"
+            :aria-pressed="grid"
+            :aria-label="t('list.viewGrid')"
+            :title="t('list.viewGrid')"
+            @click="state.view = 'grid'"
+          >
+            <Icon name="layout-grid" />
+          </button>
+        </div>
         <CnButton
+          v-if="!grid"
           variant="secondary"
           data-tour="columns"
           @click="columnsOpen = true"
@@ -186,7 +225,88 @@ const bulk = computed(() => [
       </div>
     </form>
     <template v-else>
-      <div class="app-table-wrap">
+      <div
+        v-if="grid && list.loading.value"
+        class="app-entry-grid"
+        aria-busy="true"
+      >
+        <CnSkeleton
+          v-for="i in 6"
+          :key="i"
+          variant="block"
+          class="app-entry-card__skeleton"
+        />
+      </div>
+      <div
+        v-else-if="grid && !list.entries.value.length"
+        class="app-empty"
+      >
+        <Icon name="files" />
+        <p class="app-empty__title">
+          {{ state.search || state.status ? t('list.noMatches') : t('list.empty') }}
+        </p>
+      </div>
+      <ul
+        v-else-if="grid"
+        class="app-entry-grid"
+        :aria-label="title"
+      >
+        <li
+          v-for="entry in list.entries.value"
+          :key="entry.id"
+          class="cn-card cn-card--raised app-entry-card"
+          :aria-selected="selection.has(entry.id)"
+        >
+          <NuxtLink
+            :to="to('collections', name, entry.id)"
+            class="app-entry-card__media"
+            tabindex="-1"
+            aria-hidden="true"
+          >
+            <img
+              v-if="image(entry)"
+              :src="`${image(entry)!.url}?w=640`"
+              alt=""
+              loading="lazy"
+              @error="original($event, image(entry)!.url)"
+            >
+            <Icon
+              v-else
+              name="image"
+            />
+          </NuxtLink>
+          <div class="app-entry-card__body">
+            <CnCheckbox
+              :checked="selection.has(entry.id)"
+              :label="t('list.select')"
+              class="app-check"
+              @update:checked="(on: boolean) => toggle(entry.id, on)"
+            />
+            <NuxtLink
+              :to="to('collections', name, entry.id)"
+              class="app-entry-card__title"
+            >
+              {{ cardTitle(entry) }}
+            </NuxtLink>
+          </div>
+          <div class="app-entry-card__meta">
+            <CnBadge
+              :variant="status(entry).variant"
+              size="sm"
+            >
+              {{ status(entry).label }}
+            </CnBadge>
+            <time
+              :datetime="entry.updatedAt"
+              :title="full(entry.updatedAt)"
+            >{{ ago(entry.updatedAt) }}</time>
+          </div>
+        </li>
+      </ul>
+      <div
+        v-else
+        class="app-table-wrap"
+      >
         <table class="cn-table app-list-table">
           <caption class="sr-only">
             {{ title }}
