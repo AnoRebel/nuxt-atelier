@@ -12,6 +12,19 @@ A production-grade CMS for Nuxt with a visual page builder that renders your sit
 
 > **Status:** early development, released on npm and JSR. APIs will change until `1.0.0`.
 
+![The visual editor: the page in the middle, its blocks listed on the left, the selected gallery's fields on the right](docs/public/media/visual-editor.webp)
+
+<table>
+<tr>
+<td><img src="docs/public/media/admin-entry.webp" alt="A post being edited in the admin, with its details beside the form"></td>
+<td><img src="docs/public/media/admin-preview.webp" alt="A post's draft previewed over the admin, with widths, a new tab and sharing"></td>
+</tr>
+<tr>
+<td><img src="docs/public/media/media-library.webp" alt="The media library as a file manager: folders, a path back up, and images as tiles"></td>
+<td><img src="docs/public/media/admin-list-phone.webp" alt="The admin on a phone: posts as cards" height="360"></td>
+</tr>
+</table>
+
 ## What it is
 
 - **A Nuxt module**: `modules: ['nuxt-atelier']`. It never takes over `app.vue`, and the admin is optional.
@@ -19,7 +32,9 @@ A production-grade CMS for Nuxt with a visual page builder that renders your sit
 - **Blocks from your own components**: define blocks in a Vue SFC with `defineBlock()` or in a separate `*.block.ts` file, using any UI library (Nuxt UI, shadcn-vue, Tailwind, plain CSS).
 - **Visual editor**: your real site runs in an iframe with drag and drop, inline editing, undo/redo and responsive preview. Public visitors never download editor code.
 - **Pluggable storage and auth**: SQLite/libSQL, PostgreSQL and MySQL via Drizzle, a public content adapter contract for other backends, built-in auth with optional passkeys, and a Better Auth adapter.
-- **Everything else a site needs**: drafts and revisions, scheduled publishing, localization, media library, SEO and sitemaps, redirects, forms, search, multi-site, webhooks and jobs.
+- **An admin editors like**: responsive down to phones, light and dark, with a command palette, guided tours, a media library that works like a file manager (folders, drag and drop, right-click menus), and full previews of drafts at desktop, tablet and phone widths, in a new tab, or through a link that expires.
+- **Working together**: who's editing, locks with take-over, comments with mentions, and notifications.
+- **Everything else a site needs**: drafts and revisions, scheduled publishing, localization, SEO and sitemaps, redirects, forms, search, shared blocks, patterns and templates, AI suggestions, multi-site, webhooks and jobs, import and export from the CLI, Nuxt DevTools, and a public demo mode.
 - **Public APIs only**: built exclusively on documented Nuxt, Nitro and Vite APIs, enforced in CI. It supports Nuxt ≥ 4.6 and is Nuxt 5 ready.
 
 ## Used in production

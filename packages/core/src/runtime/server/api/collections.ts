@@ -1,5 +1,5 @@
 // Collection entries:
-//   GET     /api/_atelier/collections/<name>                       list: ?filter=<JSON>&sort=-date,title&fields=title,date&limit&offset&cursor&depth&draft&locale
+//   GET     /api/_atelier/collections/<name>                       list: ?filter=<JSON>&sort=-date,title&fields=title,date&limit&offset&cursor&depth&draft&locale&status
 //   POST    /api/_atelier/collections/<name>                       { data, publish?, locale? }
 //   GET     /api/_atelier/collections/<name>/<id>                  ?depth&fields&draft&locale
 //   POST    /api/_atelier/collections/<name>/<id>/translations     { locale, data?, publish? }: a new version in that locale,

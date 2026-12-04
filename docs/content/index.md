@@ -56,6 +56,16 @@ GitHub
 
 ::u-page-section
 ---
+title: Edit on the page, or in the admin
+description: Select a block on the page itself and change it there, or work through forms, lists and the media library in an admin that follows your theme, light or dark, on any screen.
+---
+![The visual editor: the page in the middle, its blocks listed on the left, the selected gallery's fields on the right](/media/visual-editor.webp)
+
+![The admin's dashboard: drafts, what's scheduled, recent activity and failed jobs](/media/admin-dashboard.webp)
+::
+
+::u-page-section
+---
 title: Everything a content site needs, in your app
 ---
 #features
@@ -99,7 +109,7 @@ to: /reference/routing
 ---
 icon: i-lucide-image
 title: Media library
-description: Uploads checked by their content, streamed to disk, S3, R2 or Vercel Blob, with focal points, tags, private files and a record of where each one is used.
+description: A file manager with folders, drag and drop and right-click menus; uploads checked by their content, streamed to disk, S3, R2 or Vercel Blob, with focal points, tags, private files and a record of where each one is used.
 to: /reference/media
 ---
 :::
@@ -110,6 +120,60 @@ icon: i-lucide-plug
 title: Built to extend
 description: A REST API with roles, API tokens and OpenAPI; lifecycle hooks, signed webhooks, background jobs on any host, and plugins as layers or modules.
 to: /reference/content-api
+---
+:::
+
+:::u-page-feature
+---
+icon: i-lucide-languages
+title: In every language
+description: Entries translated field by field, with fields shared across languages, fallbacks, localized URLs, and the admin itself in your editors' language.
+to: /guides/translating
+---
+:::
+
+:::u-page-feature
+---
+icon: i-lucide-users
+title: Working together
+description: See who's editing, take over a locked entry, discuss it in comments with mentions, and get notified, all as it happens.
+to: /guides/working-together
+---
+:::
+
+:::u-page-feature
+---
+icon: i-lucide-copy
+title: Reuse, don't repeat
+description: Shared blocks edited once and shown everywhere, patterns to insert, and templates to start new entries from.
+to: /guides/reusing-content
+---
+:::
+
+:::u-page-feature
+---
+icon: i-lucide-layout-dashboard
+title: An admin editors like
+description: Responsive down to phones, light or dark, with a command palette, guided tours, and drafts previewed at any width or shared with a link.
+to: /guides/the-admin
+---
+:::
+
+:::u-page-feature
+---
+icon: i-lucide-file-input
+title: Forms and search
+description: Forms built from blocks with spam checks and stored submissions, and full-text search across your content.
+to: /guides/building-forms
+---
+:::
+
+:::u-page-feature
+---
+icon: i-lucide-sparkles
+title: AI and multi-site
+description: Suggested titles, descriptions and alt text from the model you choose, and several sites run from one installation.
+to: /reference/ai-assist
 ---
 :::
 ::

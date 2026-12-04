@@ -28,6 +28,12 @@ The first request fills the empty database with the demo content (`server/middle
 | `app/components/`, `app/layouts/` | the header, menu, footer, dark mode switch and the two layouts |
 | `seed/` | the demo content and its images (resized for the web), for the seed |
 
+## Deploy it
+
+- **A container:** `Dockerfile` builds your own copy (installed from npm) into an image; keep `/app/.data` on a volume for the SQLite database and uploads. See [Docker](https://nuxt-atelier.anorebel.net/deployment/docker).
+- **Cloudflare Workers:** `wrangler.json` runs it on Workers with a D1 database, applying migrations on start, and a cron trigger for scheduled publishing. Put your D1 database's id in it. See [Cloudflare Workers](https://nuxt-atelier.anorebel.net/deployment/cloudflare-workers).
+- **The live demo:** `demo.Dockerfile` builds this example from the repository's packages with `ATELIER_DEMO=true`, where each visitor edits their own copy. See [Public demo](https://nuxt-atelier.anorebel.net/deployment/public-demo).
+
 ## The tutorial
 
 [The tutorial](https://nuxt-atelier.anorebel.net/tutorial/setup) builds this app chapter by chapter. Each file belongs to the chapter that adds it (`scripts/tutorial.ts`), and comments like `// #region blog` … `// #endregion` mark lines a later chapter adds. The repository's tests build every chapter's state and check the tutorial shows exactly this code.

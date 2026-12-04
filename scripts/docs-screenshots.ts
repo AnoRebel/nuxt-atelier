@@ -44,8 +44,6 @@ const heading = (name: string | RegExp) => page.getByRole('heading', { name }).f
 // the editor keeps a connection open (presence): idle or not after 5 s
 const settle = () => page.waitForLoadState('networkidle', { timeout: 5000 }).catch(() => {}).then(() => page.waitForTimeout(600))
 /** The section of the entry form under `name`. */
-const section = (name: string) => page.locator('section, fieldset').filter({ has: page.getByRole('heading', { name, exact: true }) }).last()
-
 // --- setup, then the admin
 await admin()
 const setup = page.getByRole('button', { name: 'Create administrator' })
@@ -72,21 +70,69 @@ await admin()
 await heading('Dashboard')
 await settle()
 await shot('admin-dashboard')
+// the tour (driver.js draws over the page), then Appearance
+await page.locator('[data-tour="help"]').click()
+await page.locator('.driver-popover').waitFor()
+await page.waitForTimeout(500)
+await shot('admin-tour')
+await page.keyboard.press('Escape')
+await page.locator('.driver-popover').waitFor({ state: 'detached' })
+await page.locator('[data-tour="appearance"]').click()
+await page.getByRole('dialog').first().waitFor()
+await settle()
+await shot('admin-appearance')
+await page.keyboard.press('Escape')
 
 await admin('/collections/posts')
 await heading('Posts')
 await settle()
 await shot('admin-list')
+// the same list on a phone: entries as cards
+if (!ONLY.length || ONLY.includes('admin-list-phone')) {
+  const phone = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, reducedMotion: 'reduce', storageState: await context.storageState() })
+  const small = await phone.newPage()
+  await small.goto(`${BASE}/admin/collections/posts`)
+  await small.getByRole('heading', { name: 'Posts' }).first().waitFor()
+  await small.waitForLoadState('networkidle', { timeout: 5000 }).catch(() => {})
+  await small.waitForTimeout(600)
+  await sharp(await small.screenshot({ animations: 'disabled' })).resize({ width: 390 }).webp({ quality: 82 }).toFile(join(OUT, 'admin-list-phone.webp'))
+  console.log('admin-list-phone')
+  await phone.close()
+}
 
 await page.goto(post)
 await page.getByLabel('Title *').waitFor()
 await settle()
 await shot('admin-entry')
-await shot('admin-seo', section('Search and sharing'))
-await shot('admin-schedule', section('Schedule'))
+await shot('admin-seo', page.locator('[data-seo-panel]'))
+await shot('admin-schedule', page.locator('[data-schedule]'))
 await page.locator('[data-history] summary').click()
 await settle()
 await shot('admin-history', page.locator('[data-history]'))
+// the draft's preview over the editor, then at a phone's width with a link shared
+await page.locator('[data-preview]').click()
+const previewing = page.getByRole('dialog', { name: 'Preview of the draft' })
+await previewing.frameLocator('[data-preview-frame]').locator('h1').first().waitFor()
+await previewing.frameLocator('[data-preview-frame]').locator('body').evaluate(body => Promise.all([...body.querySelectorAll('img')].map(img => (img.loading = 'eager', img.decode().catch(() => {})))))
+await settle()
+await shot('admin-preview')
+await previewing.getByRole('radio', { name: 'Phone' }).check()
+await previewing.getByRole('button', { name: 'Share a preview link' }).click()
+await previewing.locator('[data-preview-link]').waitFor()
+await page.waitForTimeout(800)
+await settle()
+await shot('admin-preview-share')
+await page.keyboard.press('Escape')
+
+// an address another post has: saving stops and says which
+const slug = await page.getByLabel('Slug *').inputValue()
+await page.getByLabel('Slug *').fill('city-meets-countryside')
+await page.getByRole('button', { name: 'Save draft' }).click()
+await page.locator('[role="alert"]').first().waitFor()
+await settle()
+await page.getByLabel('Slug *').scrollIntoViewIfNeeded()
+await shot('admin-address-taken')
+await page.getByLabel('Slug *').fill(slug) // back as it was: nothing left unsaved
 
 // a page's blocks in the form, one unfolded
 await admin('/singletons/home')
@@ -108,6 +154,25 @@ await page.getByText('User created').waitFor({ state: 'hidden', timeout: 15_000 
 await settle()
 await shot('admin-users')
 
+// Ada holds the post; Grace opens it: read-only, with who's editing
+if (!ONLY.length || ONLY.includes('collab-read-only')) {
+  await page.goto(post)
+  await page.getByLabel('Title *').waitFor()
+  const other = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1, reducedMotion: 'reduce' })
+  const grace = await other.newPage()
+  await grace.goto(`${BASE}/admin`)
+  await grace.getByLabel('Email').fill('grace@example.com')
+  await grace.getByLabel('Password').fill('another long password')
+  await grace.getByRole('button', { name: 'Sign in', exact: true }).click()
+  await grace.getByRole('heading', { name: 'Dashboard' }).first().waitFor()
+  await grace.goto(post)
+  await grace.locator('[data-locked]').waitFor()
+  await grace.waitForTimeout(800)
+  await sharp(await grace.screenshot({ animations: 'disabled' })).webp({ quality: 82 }).toFile(join(OUT, 'collab-read-only.webp'))
+  console.log('collab-read-only')
+  await other.close()
+}
+
 await admin('/roles/new')
 await heading('New role')
 await page.getByLabel('Name').fill('author')
@@ -116,13 +181,38 @@ await page.getByLabel('Media').check()
 await settle()
 await shot('admin-role')
 
+// folders: the blog's images in one, the projects in another with the outdoor ones inside it
 await admin('/media')
 await heading('Media')
+await page.evaluate(async () => {
+  const headers = { 'content-type': 'application/json', 'x-atelier-csrf': decodeURIComponent(document.cookie.match(/atelier-csrf=([^;]+)/)?.[1] ?? '') }
+  const items: { id: string, filename: string }[] = (await (await fetch('/api/_atelier/media?limit=100')).json()).items
+  const move = (folder: string, test: (name: string) => boolean) => fetch('/api/_atelier/media/move', { method: 'POST', headers, body: JSON.stringify({ ids: items.filter(i => test(i.filename)).map(i => i.id), folder }) })
+  await move('blog', name => name.startsWith('blog-'))
+  await move('projects/outdoor', name => /sculpture|fountain|path/.test(name))
+  await move('projects', name => !name.startsWith('blog-') && !/sculpture|fountain|path/.test(name))
+})
+await page.reload()
+await page.locator('[data-folder="projects"]').click()
+await page.locator('[data-folder="projects/outdoor"]').waitFor()
 await settle()
 await shot('media-library')
-await page.getByRole('button', { name: 'harmony-seating.webp' }).click()
+const tile = (name: string) => page.locator('[data-media-id]').filter({ hasText: name })
+await tile('harmony-seating.webp').click({ button: 'right' })
+await page.getByRole('menuitem', { name: 'Move to…' }).waitFor()
+await page.waitForTimeout(300)
+await shot('media-menu')
+await page.keyboard.press('Escape')
+await tile('harmony-seating.webp').click({ modifiers: ['ControlOrMeta'] })
+await tile('modern-armchair.webp').click({ modifiers: ['ControlOrMeta'] })
+await page.locator('[data-media-selection]').waitFor()
+await settle()
+await shot('media-selection')
+await page.getByRole('button', { name: 'Clear selection' }).click()
+await tile('harmony-seating.webp').click()
 await settle()
 await shot('media-details')
+await page.keyboard.press('Escape')
 
 await admin('/settings/robots')
 await heading('Search engines')

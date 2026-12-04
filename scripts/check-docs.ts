@@ -38,6 +38,7 @@ const GUIDES: Record<string, [file: string, mentions: string]> = {
   entry: [guide('2.the-admin'), '## Editing'],
   history: [guide('5.drafts-and-publishing'), '## Earlier versions'],
   schedule: [guide('5.drafts-and-publishing'), 'schedule'],
+  preview: [guide('5.drafts-and-publishing'), 'preview link'],
   field: [guide('2.the-admin'), 'field'],
   action: [guide('2.the-admin'), 'Save draft'],
   status: [guide('5.drafts-and-publishing'), 'draft'],
