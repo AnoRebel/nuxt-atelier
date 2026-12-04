@@ -22,6 +22,7 @@ const TOURS: Record<TourName, [string, string][]> = {
     ['appearance', '[data-tour="appearance"]'],
     ['drafts', '[data-widget="drafts"]'],
     ['account', '[data-tour="account"]'],
+    ['help', '[data-tour="help"]'],
   ],
   list: [
     ['new', '[data-tour="new"]'],

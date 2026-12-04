@@ -1694,3 +1694,20 @@ button:not(:disabled),
 .app-entry-card__skeleton {
   aspect-ratio: 1;
 }
+
+/* under a table: the rows shown, rows per page, the pages */
+.app-pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  font-size: var(--type-body-sm);
+}
+.app-pager__size {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.app-pager .cn-pagination {
+  margin-inline-start: auto;
+}

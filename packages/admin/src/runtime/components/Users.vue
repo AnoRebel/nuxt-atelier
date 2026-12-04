@@ -12,6 +12,8 @@ import { useAdminToast } from '../toast'
 import Icon from './Icon'
 import NotFound from './NotFound.vue'
 import Page from './Page.vue'
+import TablePager from './TablePager.vue'
+import { usePaged } from '../composables/usePaged'
 import { useAdminI18n } from '../i18n'
 
 const { t } = useAdminI18n()
@@ -20,6 +22,7 @@ const { manages } = useAtelierPermissions()
 const { schema } = useAtelierAdminSchema()
 const { users, loading, create, update, remove } = useAtelierUsers()
 const toast = useAdminToast()
+const paged = usePaged(users)
 
 const roleOptions = computed(() => (schema.value?.roles ?? []).map(r => ({ value: r.name, label: r.label ?? r.name })))
 const roleLabel = (name: string) => schema.value?.roles?.find(r => r.name === name)?.label ?? name
@@ -115,7 +118,7 @@ async function confirmDelete() {
             </td>
           </tr>
           <tr
-            v-for="user in users"
+            v-for="user in paged.rows.value"
             :key="user.id"
           >
             <td>{{ user.name || '—' }}</td>
@@ -150,6 +153,12 @@ async function confirmDelete() {
         </tbody>
       </table>
     </div>
+    <TablePager
+      v-if="paged.total.value"
+      v-model:page="paged.page.value"
+      v-model:page-size="paged.pageSize.value"
+      :total="paged.total.value"
+    />
 
     <CnModal
       v-model:open="open"

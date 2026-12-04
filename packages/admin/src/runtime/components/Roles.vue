@@ -12,6 +12,8 @@ import { useAdminToast } from '../toast'
 import Icon from './Icon'
 import NotFound from './NotFound.vue'
 import Page from './Page.vue'
+import TablePager from './TablePager.vue'
+import { usePaged } from '../composables/usePaged'
 import { useAdminI18n } from '../i18n'
 
 const { t } = useAdminI18n()
@@ -20,6 +22,7 @@ const { to } = useAtelierAdmin()
 const { manages } = useAtelierPermissions()
 const { roles, loading, remove } = useAtelierRoles()
 const toast = useAdminToast()
+const paged = usePaged(roles)
 const SOURCE = { builtin: 'roles.builtin', code: 'roles.code', database: 'roles.database' } as const
 
 const deleting = ref<RoleEntry | null>(null)
@@ -84,7 +87,7 @@ async function confirmDelete() {
             </td>
           </tr>
           <tr
-            v-for="entry in roles"
+            v-for="entry in paged.rows.value"
             :key="entry.name"
           >
             <td>
@@ -122,6 +125,12 @@ async function confirmDelete() {
         </tbody>
       </table>
     </div>
+    <TablePager
+      v-if="paged.total.value"
+      v-model:page="paged.page.value"
+      v-model:page-size="paged.pageSize.value"
+      :total="paged.total.value"
+    />
     <CnDialog
       v-model:open="confirmOpen"
       :title="t('roles.deleteTitle', { name: deleting?.role.label ?? deleting?.name })"

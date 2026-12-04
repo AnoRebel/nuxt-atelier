@@ -10,11 +10,12 @@ import { useAtelierAdmin } from '../composables/useAtelierAdmin'
 import { useAtelierAdminSchema } from '../composables/useAtelierAdminSchema'
 import { titleField, useAtelierCollection } from '../composables/useAtelierCollection'
 import { humanize } from '../composables/useAtelierNavigation'
-import { Badge as CnBadge, Button as CnButton, Checkbox as CnCheckbox, Input as CnInput, Menu as CnMenu, Modal as CnModal, Pagination as CnPagination, SegmentedControl as CnSegmentedControl, Select as CnSelect, Skeleton as CnSkeleton } from '@crystal-neuo/vue'
+import { Badge as CnBadge, Button as CnButton, Checkbox as CnCheckbox, Input as CnInput, Menu as CnMenu, Modal as CnModal, SegmentedControl as CnSegmentedControl, Select as CnSelect, Skeleton as CnSkeleton } from '@crystal-neuo/vue'
 import { useAdminToast } from '../toast'
 import Icon from './Icon'
 import NotFound from './NotFound.vue'
 import Page from './Page.vue'
+import TablePager from './TablePager.vue'
 import { useAdminI18n } from '../i18n'
 
 const props = defineProps<{ name: string }>()
@@ -434,14 +435,12 @@ const bulk = computed(() => [
           </tbody>
         </table>
       </div>
-      <div class="app-row app-row--between">
-        <span class="app-muted">{{ list.total.value === 1 ? t('list.countOne') : t('list.count', { count: list.total.value }) }}</span>
-        <CnPagination
-          v-if="list.pages.value > 1"
-          v-model:page="state.page"
-          :page-count="list.pages.value"
-        />
-      </div>
+      <TablePager
+        v-if="list.total.value"
+        v-model:page="state.page"
+        v-model:page-size="state.pageSize"
+        :total="list.total.value"
+      />
     </template>
 
     <CnModal

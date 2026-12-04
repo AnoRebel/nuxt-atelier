@@ -45,6 +45,11 @@ describe('admin', async () => {
     await page.goto(url('/admin/collections/posts'))
     await page.getByRole('link', { name: 'Hello world' }).waitFor()
     expect(await page.getByRole('row').filter({ hasText: 'Hello world' }).textContent()).toContain('Draft')
+    // the rows shown, and how many per page (remembered)
+    await page.locator('[data-pager]').getByText('1–1 of 1').waitFor()
+    await page.locator('[data-pager]').getByRole('combobox', { name: 'Rows per page' }).selectOption('10')
+    await page.reload()
+    expect(await page.locator('[data-pager]').getByRole('combobox', { name: 'Rows per page' }).inputValue()).toBe('10')
     // by publish state: a draft is under Draft, not under Published
     await page.getByRole('radio', { name: 'Published' }).check({ force: true })
     await page.getByText('No matches').waitFor()
@@ -636,8 +641,7 @@ describe('admin', async () => {
   it('plays the page\'s tour from the account menu, step by step, over the admin', async () => {
     const page = await signIn()
     await page.goto(url('/admin/collections/posts'))
-    await page.locator('[data-tour="account"]').getByRole('button').first().click()
-    await page.getByRole('menuitem', { name: 'Show me around' }).click()
+    await page.getByRole('button', { name: 'Show me around' }).click() // in the top bar, on every page
     const popover = page.locator('.driver-popover.atelier-tour')
     await popover.getByText('Add an entry').waitFor()
     await expect.poll(() => popover.locator('.driver-popover-progress-text').textContent()).toMatch(/^1 of \d$/)

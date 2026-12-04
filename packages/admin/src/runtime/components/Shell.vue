@@ -78,7 +78,8 @@ const tour = computed(() => {
   const path = route.path.slice(base.length).replace(/\/$/, '')
   return !tours ? undefined : path === '' ? 'home' as const : /^\/collections\/[^/]+$/.test(path) ? 'list' as const : /^\/(?:collections\/[^/]+\/[^/]+|singletons\/[^/]+)$/.test(path) ? 'entry' as const : undefined
 })
-const tourNow = () => tour.value && shell.value && startTour(tour.value, shell.value, t)
+// pages without a tour of their own: the admin's general one (the dashboard's, where its steps are shown)
+const tourNow = () => tours && shell.value && startTour(tour.value ?? 'home', shell.value, t)
 if (tours && tours.auto && !navigator.webdriver) { // not in automated browsers (end-to-end tests)
   watch(tour, async (name) => {
     if (!name || hasSeen(name))
@@ -95,7 +96,7 @@ if (tours && tours.auto && !navigator.webdriver) { // not in automated browsers 
 
 const passkeysOpen = ref(false)
 const account = computed(() => [
-  ...tour.value ? [{ label: t('tour.start'), onSelect: () => void tourNow() }] : [],
+  ...tours ? [{ label: t('tour.start'), onSelect: () => void tourNow() }] : [],
   { label: t('common.appearance'), onSelect: openModal },
   ...passkeys ? [{ label: t('passkeys.title'), onSelect: () => (passkeysOpen.value = true) }] : [],
   { separator: true as const },
@@ -259,6 +260,17 @@ const commands = computed(() => account.value.filter((a): a is Extract<typeof a,
             data-site-switcher
             @update:model-value="switchSite"
           />
+          <button
+            v-if="tours"
+            type="button"
+            class="app-icon-button"
+            data-tour="help"
+            :aria-label="t('tour.start')"
+            :title="t('tour.start')"
+            @click="tourNow()"
+          >
+            <Icon name="circle-help" />
+          </button>
           <NotificationBell data-tour="notifications" />
           <button
             type="button"

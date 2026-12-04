@@ -37,11 +37,11 @@ export function titleField(type: CollectionType | undefined): string | undefined
   return ['title', 'name', 'label'].find(k => k in type.fields) ?? keys.find(k => TEXT.has(type.fields[k]!.type))
 }
 
-interface View { columns?: string[], sort?: string, view?: 'list' | 'grid' }
+interface View { columns?: string[], sort?: string, view?: 'list' | 'grid', pageSize?: number }
 function readView(key: string): View | undefined {
   try {
     const view = JSON.parse(globalThis.localStorage?.getItem(key) ?? 'null') as View | null
-    return view && typeof view === 'object' ? { columns: Array.isArray(view.columns) ? view.columns.filter(c => typeof c === 'string') : undefined, sort: typeof view.sort === 'string' ? view.sort : undefined, view: view.view === 'grid' ? 'grid' : undefined } : undefined
+    return view && typeof view === 'object' ? { columns: Array.isArray(view.columns) ? view.columns.filter(c => typeof c === 'string') : undefined, sort: typeof view.sort === 'string' ? view.sort : undefined, view: view.view === 'grid' ? 'grid' : undefined, pageSize: [10, 25, 50, 100].includes(view.pageSize as number) ? view.pageSize : undefined } : undefined
   }
   catch {
     return undefined // unreadable: the defaults
@@ -62,7 +62,7 @@ export function useAtelierCollection(name: MaybeRefOrGetter<string>, initial: Pa
   const type = computed(() => schema.value?.collections.find(c => c.name === toValue(name)))
   const state = reactive<ListState>({ page: 1, pageSize: 25, sort: '-_updatedAt', search: '', columns: [], view: 'list', ...initial })
 
-  // the viewer's last columns, sort and view for this collection (this browser), else the type's `admin.columns`,
+  // the viewer's last columns, sort, view and page size for this collection (this browser), else the type's `admin.columns`,
   // else its title field
   const storageKey = () => `atelier-admin-list:${toValue(name)}`
   watch(type, (t) => {
@@ -73,13 +73,14 @@ export function useAtelierCollection(name: MaybeRefOrGetter<string>, initial: Pa
     if (saved?.sort && !initial.sort && (saved.sort.replace(/^-/, '') in t.fields || /^-?_(?:created|updated)At$/.test(saved.sort)))
       state.sort = saved.sort
     state.view = saved?.view ?? state.view
+    state.pageSize = initial.pageSize ?? saved?.pageSize ?? state.pageSize
     state.columns = columns?.length ? columns : t.admin?.columns ?? [titleField(t)].filter((k): k is string => !!k)
   }, { immediate: true })
-  watch(() => [state.columns, state.sort, state.view] as const, ([columns, sort, view]) => {
+  watch(() => [state.columns, state.sort, state.view, state.pageSize] as const, ([columns, sort, view, pageSize]) => {
     if (type.value && columns.length)
-      writeView(storageKey(), { columns, sort, view })
+      writeView(storageKey(), { columns, sort, view, pageSize })
   }, { deep: true })
-  watch(() => [state.search, state.filter, state.sort, state.pageSize, state.locale, state.status], () => {
+  watch(() => [state.search, state.filter, state.sort, state.locale, state.status], () => {
     state.page = 1
   })
 

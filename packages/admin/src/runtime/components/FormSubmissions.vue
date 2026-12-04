@@ -3,12 +3,13 @@
 <script setup lang="ts">
 import type { AdminApiError } from '../types'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { atelierFetch } from '../composables/useAtelierAdmin'
 import { refDebounced } from '../composables/debounced'
 import { Button as CnButton, Dialog as CnDialog, Input as CnInput } from '@crystal-neuo/vue'
 import { useAdminToast } from '../toast'
 import { useAdminI18n } from '../i18n'
+import TablePager from './TablePager.vue'
 
 interface FileInfo { name: string, size: number }
 interface Page { fields: { name: string, label: string, type: string }[], items: { id: string, createdAt: string, locale: string, data: Record<string, unknown> }[], total: number }
@@ -17,18 +18,20 @@ const props = defineProps<{ id: string }>()
 const { t } = useAdminI18n()
 const toast = useAdminToast()
 const client = useQueryClient()
-const PAGE = 50
 const q = ref('')
 const from = ref('')
 const to = ref('')
-const offset = ref(0)
+const pageNo = ref(1)
+const pageSize = ref(25)
+const offset = computed(() => (pageNo.value - 1) * pageSize.value)
 const search = refDebounced(q, 300)
 const base = computed(() => `/api/_atelier/forms/${encodeURIComponent(props.id)}/submissions`)
 const filters = computed(() => ({ ...search.value ? { q: search.value } : {}, ...from.value ? { from: from.value } : {}, ...to.value ? { to: to.value } : {} }))
-const queryKey = computed(() => ['atelier', 'form-submissions', props.id, filters.value, offset.value])
+const queryKey = computed(() => ['atelier', 'form-submissions', props.id, filters.value, offset.value, pageSize.value])
+watch(filters, () => pageNo.value = 1)
 const page = useQuery({
   queryKey,
-  queryFn: () => atelierFetch<Page>(`/forms/${encodeURIComponent(props.id)}/submissions`, { query: { ...filters.value, limit: PAGE, offset: offset.value } }),
+  queryFn: () => atelierFetch<Page>(`/forms/${encodeURIComponent(props.id)}/submissions`, { query: { ...filters.value, limit: pageSize.value, offset: offset.value } }),
 })
 const columns = computed(() => (page.data.value?.fields ?? []).filter(f => f.type !== 'hidden').slice(0, 4))
 const exportUrl = (format: 'csv' | 'json') => `${base.value}?${new URLSearchParams({ ...filters.value, format })}`
@@ -164,27 +167,12 @@ async function erase() {
         </tbody>
       </table>
     </div>
-    <div
-      v-if="page.data.value && page.data.value.total > PAGE"
-      class="app-row"
-    >
-      <CnButton
-        variant="ghost"
-        size="sm"
-        :disabled="offset === 0"
-        @click="offset = Math.max(0, offset - PAGE)"
-      >
-        {{ t('forms.previous') }}
-      </CnButton>
-      <CnButton
-        variant="ghost"
-        size="sm"
-        :disabled="offset + PAGE >= page.data.value.total"
-        @click="offset += PAGE"
-      >
-        {{ t('forms.next') }}
-      </CnButton>
-    </div>
+    <TablePager
+      v-if="page.data.value?.total"
+      v-model:page="pageNo"
+      v-model:page-size="pageSize"
+      :total="page.data.value.total"
+    />
     <CnDialog
       v-model:open="erasing"
       :title="t('forms.eraseTitle')"
