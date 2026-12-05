@@ -138,6 +138,8 @@ describe('AI assist', async () => {
     await page.getByRole('option', { name: /Ask the assistant/ }).click()
     const assistant = page.locator('[data-ai-assistant]')
     await assistant.getByText(`Delete post ${ids.adminPost}`).waitFor()
+    // the dialog says what it now is
+    await page.getByRole('dialog', { name: 'Assistant' }).waitFor()
     // the proposal outside the content API was dropped
     expect(await assistant.getByText('Make a user').count()).toBe(0)
     // nothing goes without approval

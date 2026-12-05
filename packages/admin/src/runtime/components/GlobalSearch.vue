@@ -101,7 +101,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onShortcut))
 <template>
   <CnModal
     v-model:open="open"
-    :title="t('globalSearch.title')"
+    :title="t(ai && asking ? 'ai.assistant' : 'globalSearch.title')"
     size="lg"
   >
     <component
