@@ -20,12 +20,14 @@ export function createVercelBlobDriver(options: VercelBlobOptions, sdk: BlobSdk 
     async put(key, body, info) {
       await put(key, body, { access: 'private', token, contentType: info.contentType, addRandomSuffix: false, allowOverwrite: true, multipart: true })
     },
-    async get(key) {
+    async get(key, range) {
       try {
-        const result = await get(key, { access: 'private', token })
+        const headers = range ? { range: `bytes=${range.start}-${range.end}` } : undefined
+        const result = await get(key, { access: 'private', token, headers })
         if (!result || result.statusCode !== 200)
           return undefined
-        return { stream: result.stream, size: result.blob.size }
+        // a range is answered 206, which the SDK reports as 200: the slice's length is its content-length
+        return { stream: result.stream, size: range ? Number(result.headers.get('content-length')) : result.blob.size }
       }
       catch (error) {
         if (missing(error))

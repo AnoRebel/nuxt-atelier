@@ -19,7 +19,10 @@ const sdk = {
     const blob = blobs.get(key)
     if (!blob)
       return null
-    return { statusCode: 200, stream: new Response(blob.bytes).body, headers: new Headers(), blob: { size: blob.bytes.length } }
+    // as Vercel Blob answers a Range header: those bytes, with their content-length
+    const range = /bytes=(\d+)-(\d+)/.exec((options.headers as Record<string, string> | undefined)?.range ?? '')
+    const bytes = range ? blob.bytes.slice(Number(range[1]), Number(range[2]) + 1) : blob.bytes
+    return { statusCode: 200, stream: new Response(bytes).body, headers: new Headers({ 'content-length': String(bytes.length) }), blob: { size: blob.bytes.length } }
   },
   async head(key: string, options: Record<string, unknown>) {
     calls.push({ op: 'head', key, options })
@@ -55,6 +58,9 @@ describe('Vercel Blob storage driver', () => {
     const stored = (await driver.get('9f1c/photo.png'))!
     expect([stored.size, await new Response(stored.stream).text()]).toEqual([data.length, 'a picture'])
     expect(calls.find(c => c.op === 'get')!.options).toMatchObject({ access: 'private', token: 'vercel_blob_rw_test' })
+    const slice = (await driver.get('9f1c/photo.png', { start: 2, end: 8 }))!
+    expect([slice.size, await new Response(slice.stream).text()]).toEqual([7, 'picture'])
+    expect(calls.at(-1)!.options.headers).toEqual({ range: 'bytes=2-8' })
   })
 
   it('reads a missing file as none, and deletes', async () => {

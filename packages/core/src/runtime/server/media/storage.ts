@@ -11,18 +11,49 @@ export interface StoredFile {
   size: number
 }
 
+export interface ByteRange {
+  start: number
+  /** The last byte, included. */
+  end: number
+}
+
 export interface StorageDriver {
   name: string
   /** Writes a file; resolves once all of it is stored. */
   put: (key: string, body: ReadableStream<Uint8Array>, info: { contentType: string }) => Promise<void>
-  /** The file, or undefined when there's none. */
-  get: (key: string) => Promise<StoredFile | undefined>
+  /**
+   * The file, or undefined when there's none. With `range` (byte offsets, `end` included), only those bytes:
+   * `size` is then the slice's. A driver that ignores it returns the whole file, which is served whole.
+   */
+  get: (key: string, range?: ByteRange) => Promise<StoredFile | undefined>
   /** Its size, or undefined when there's none. */
   head: (key: string) => Promise<{ size: number } | undefined>
   /** Removes it; nothing happens when it's already gone. */
   delete: (key: string) => Promise<void>
   /** Removes every file whose key starts with `prefix` (an item's folder: its original and variants). */
   deletePrefix?: (prefix: string) => Promise<void>
+}
+
+/** The most an open-ended range (`bytes=a-`) is answered with. */
+const OPEN_RANGE_MAX = 4 * 1024 * 1024
+
+/**
+ * The bytes a `Range` header asks for in a `size`-byte file: a range, 'unsatisfiable' (416), or undefined to
+ * send the whole file (no header, another unit, several ranges, or nonsense, which RFC 9110 lets a server ignore).
+ */
+export function byteRange(header: string | null, size: number): ByteRange | 'unsatisfiable' | undefined {
+  const match = header?.trim().match(/^bytes=(\d*)-(\d*)$/)
+  if (!match || (!match[1] && !match[2]))
+    return undefined
+  if (!match[1]) { // the last n bytes
+    const n = Number(match[2])
+    return n && size ? { start: Math.max(0, size - n), end: size - 1 } : 'unsatisfiable'
+  }
+  const start = Number(match[1])
+  if (start >= size)
+    return 'unsatisfiable'
+  const end = match[2] ? Math.min(Number(match[2]), size - 1) : Math.min(start + OPEN_RANGE_MAX, size) - 1
+  return end < start ? undefined : { start, end }
 }
 
 /** A storage key: `<id>/<file name>`, the name reduced to safe characters. */
@@ -61,12 +92,13 @@ export function createLocalDriver(dir: string): StorageDriver {
         throw error
       }
     },
-    async get(key) {
+    async get(key, range) {
       const file = path(key)
       const info = await stat(file).catch(() => undefined)
       if (!info?.isFile())
         return undefined
-      return { stream: Readable.toWeb(createReadStream(file)) as unknown as ReadableStream<Uint8Array>, size: info.size }
+      const stream = Readable.toWeb(createReadStream(file, range)) as unknown as ReadableStream<Uint8Array>
+      return { stream, size: range ? range.end - range.start + 1 : info.size }
     },
     async head(key) {
       const info = await stat(path(key)).catch(() => undefined)

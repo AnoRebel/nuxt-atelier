@@ -42,6 +42,8 @@ describe.skipIf(!url)('S3 storage driver', () => {
     await driver.put(key, stream(data), { contentType: 'image/png' })
     expect(await driver.head(key)).toEqual({ size: 1000 })
     expect(await read(key)).toEqual(data)
+    const slice = (await driver.get(key, { start: 100, end: 199 }))!
+    expect([slice.size, new Uint8Array(await new Response(slice.stream).arrayBuffer())]).toEqual([100, data.slice(100, 200)])
     await driver.delete(key)
     expect(await driver.get(key)).toBeUndefined()
     expect(await driver.head(key)).toBeUndefined()

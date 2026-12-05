@@ -490,6 +490,25 @@ describe('site routing', async () => {
     expect([served.headers.get('content-security-policy'), served.headers.get('content-disposition')]).toEqual(['sandbox', 'inline; filename*=UTF-8\'\'team.png'])
     expect((await fetch(`/_atelier/media/${photo.body.id}/other-name.png`)).status).toBe(404)
 
+    // byte ranges, which Safari needs to play a video: one range is a 206, past the end a 416
+    const ranged = (range: string, extra: Record<string, string> = {}) => fetch(photo.body.url, { headers: { range, ...extra } })
+    const head = await ranged('bytes=0-1')
+    expect([head.status, head.headers.get('content-range'), head.headers.get('content-length'), head.headers.get('accept-ranges')]).toEqual([206, `bytes 0-1/${png.length}`, '2', 'bytes'])
+    expect(new Uint8Array(await head.arrayBuffer())).toEqual(png.slice(0, 2))
+    expect(head.headers.get('cache-control')).toBe('public, max-age=31536000, immutable')
+    const tail = await ranged('bytes=-5')
+    expect([tail.status, tail.headers.get('content-range')]).toEqual([206, `bytes ${png.length - 5}-${png.length - 1}/${png.length}`])
+    expect(new Uint8Array(await tail.arrayBuffer())).toEqual(png.slice(-5))
+    expect(new Uint8Array(await (await ranged('bytes=10-')).arrayBuffer())).toEqual(png.slice(10))
+    const past = await ranged(`bytes=${png.length}-`)
+    expect([past.status, past.headers.get('content-range')]).toEqual([416, `bytes */${png.length}`])
+    // several ranges, or an If-Range that's not this file's ETag: the whole file
+    expect((await ranged('bytes=0-1, 4-5')).status).toBe(200)
+    expect((await ranged('bytes=0-1', { 'if-range': '"another"' })).status).toBe(200)
+    expect((await ranged('bytes=0-1', { 'if-range': served.headers.get('etag')! })).status).toBe(206)
+    const headOnly = await fetch(photo.body.url, { method: 'HEAD' })
+    expect([headOnly.status, headOnly.headers.get('accept-ranges'), headOnly.headers.get('content-length')]).toEqual([200, 'bytes', String(png.length)])
+
     const exe = new Uint8Array(512)
     exe.set([0x4D, 0x5A])
     exe.set([0x80, 0, 0, 0], 0x3C)

@@ -96,8 +96,9 @@ export function createS3Driver(options: S3Options): StorageDriver {
         throw error
       }
     },
-    async get(key) {
-      const response = await send(url(key), { method: 'GET' }, s => (s >= 200 && s < 300) || s === 404)
+    async get(key, range) {
+      const headers = range ? { range: `bytes=${range.start}-${range.end}` } : undefined
+      const response = await send(url(key), { method: 'GET', headers }, s => (s >= 200 && s < 300) || s === 404)
       if (response.status === 404 || !response.body)
         return undefined
       return { stream: response.body, size: Number(response.headers.get('content-length') ?? 0) }
