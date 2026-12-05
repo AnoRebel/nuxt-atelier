@@ -188,6 +188,13 @@
     "@nuxtjs/robots": "7.0.2",
     "nuxt-schema-org": "7.0.1",
     "nuxt-site-config": "5.0.3",
-    "@vercel/cli-config>zod": "4.6.7"
+    "@vercel/cli-config>zod": "4.6.7",
+    "ws": "8.23.0",
+    "vue-i18n": "11.4.19",
+    "@intlify/core": "11.4.19",
+    "@intlify/core-base": "11.4.19",
+    "@intlify/shared": "11.4.19",
+    "cross-spawn": "7.1.1",
+    "tar": "8.0.2"
   }
 }
