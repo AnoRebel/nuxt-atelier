@@ -1,5 +1,19 @@
 # @nuxt-atelier/auth-better-auth
 
+## 0.1.2
+
+### Patch Changes
+
+- Updated dependencies [0d9a8ee]
+- Updated dependencies [5a54e17]
+- Updated dependencies [d06957c]
+- Updated dependencies [eca8838]
+- Updated dependencies [090c011]
+- Updated dependencies [4b566c0]
+- Updated dependencies [8c18ec5]
+- Updated dependencies [16f6d88]
+  - nuxt-atelier@0.3.0
+
 ## 0.1.1
 
 ### Patch Changes

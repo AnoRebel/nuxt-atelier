@@ -1,5 +1,20 @@
 # @nuxt-atelier/devtools
 
+## 0.1.2
+
+### Patch Changes
+
+- e6f2fc7: The Atelier tabs in Nuxt DevTools (schema, migrations, jobs) showed "Not found": the dev server matches its handlers by prefix, so the panels only answered at a literal `/__atelier_devtools/:section`. They now open as intended.
+- Updated dependencies [0d9a8ee]
+- Updated dependencies [5a54e17]
+- Updated dependencies [d06957c]
+- Updated dependencies [eca8838]
+- Updated dependencies [090c011]
+- Updated dependencies [4b566c0]
+- Updated dependencies [8c18ec5]
+- Updated dependencies [16f6d88]
+  - nuxt-atelier@0.3.0
+
 ## 0.1.1
 
 ### Patch Changes

@@ -1,5 +1,29 @@
 # nuxt-atelier
 
+## 0.3.0
+
+### Minor Changes
+
+- 0d9a8ee: More of the admin is configurable. In app config, `atelierAdmin.inspector` picks and orders the sections of the entry inspector (status, schedule, seo, comments, history). On a collection, `admin.sort` sets its list's default order until a person picks their own. On the dashboard, **Customize** lets each person hide widgets for themselves; the choice is remembered in their browser.
+- 5a54e17: The admin's pager (crystal-neuo's Pagination) has First, Previous, Next and Last buttons along with the page numbers, all labelled in the admin's language. The schema endpoint now sends `maxPageSize`, so the rows-per-page choices stop at the server's limit and a remembered size above it is lowered. The dashboard's **Customize** dialog no longer offers recent activity to people who can't see it. Toolbars use crystal-neuo's `cn-field-row`, so a button lines up with labelled fields again. crystal-neuo is now 4.7.0.
+- d06957c: Lists of drafts filter by publish state: `?draft=true&status=draft|published|changed` (never published, published as they are, or changed since), in the content API and its OpenAPI description. The admin's lists of versioned collections have an All / Draft / Published / Changed switch.
+- eca8838: The media library works as a file manager.
+  
+  - **API:** `GET /api/_atelier/media` takes `folder` and `deep=true` to list one folder, or that folder and every folder inside it. New endpoints `POST /media/move`, `/media/copy` and `/media/delete` act on many files in one request, and `POST /media/folders/move` moves or renames a folder along with the folders and files inside it.
+  - **Admin, top level:** **Files**, the top level, now shows only the files that aren't in a folder. A search or filter looks in the open folder and every folder inside it, and shows which folder each result is in.
+  - **Admin, actions:**
+    - Files and folders have right-click menus. A file's menu has details, open in a new tab, copy link, download, select, move, copy, duplicate and delete. A folder's menu has open, upload here, new folder inside, rename, move, and delete (only when it's empty).
+    - Dragging files onto a folder, or onto the path at the top, moves them. Holding Ctrl or Alt copies them instead. Folders can be dragged into other folders.
+    - Files can be selected with their checkboxes, Ctrl/⌘-click, Shift-click or Ctrl+A. A bar then moves, copies or deletes the selection.
+    - The list can be sorted by date, name or size.
+- 090c011: Media folders. `GET /api/_atelier/media/folders` lists the folders files are in, with how many files each holds. The admin's media library now browses them: folders show above the files, with a path back up and **New folder**. Files uploaded inside a folder go into it, and the folder field in a file's details suggests the existing folders.
+- 8c18ec5: Turso embedded replicas. Add `&replica=<file>` (and optionally `&syncInterval=<seconds>`, 60 by default) to a `libsql:` database URL. Pages then read from a local copy of the database, while saves go to Turso and come straight back into the copy. The copy is brought up to date when the server starts, then every `syncInterval` seconds. The `atelier` command ignores the replica and works on Turso directly.
+
+### Patch Changes
+
+- 4b566c0: When a URL is already taken, the error now names the other entry by its title (`title`, `name`, `label`, else its first text field), as editors know it, instead of its id. Entries that move below a parent are named the same way. The id is still used for an entry without a title.
+- 16f6d88: Turso and other libSQL servers are now tested: the storage tests and CI run every engine test against the libSQL server. Database errors no longer show the token in a Turso URL (`?authToken=`): like a password, it's shown as `***`.
+
 ## 0.2.2
 
 ### Patch Changes

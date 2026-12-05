@@ -1,5 +1,33 @@
 # @nuxt-atelier/layer
 
+## 0.1.6
+
+### Patch Changes
+
+- Updated dependencies [71250be]
+- Updated dependencies [0d9a8ee]
+- Updated dependencies [59c9a16]
+- Updated dependencies [ac60943]
+- Updated dependencies [9928ea1]
+- Updated dependencies [53776ef]
+- Updated dependencies [e02207e]
+- Updated dependencies [a11249c]
+- Updated dependencies [bb60847]
+- Updated dependencies [5a54e17]
+- Updated dependencies [d58d196]
+- Updated dependencies [53776ef]
+- Updated dependencies [df061fb]
+- Updated dependencies [d11d976]
+- Updated dependencies [4e61678]
+- Updated dependencies [d06957c]
+- Updated dependencies [eca8838]
+- Updated dependencies [090c011]
+- Updated dependencies [4b566c0]
+- Updated dependencies [8c18ec5]
+- Updated dependencies [16f6d88]
+  - @nuxt-atelier/admin@0.4.0
+  - nuxt-atelier@0.3.0
+
 ## 0.1.5
 
 ### Patch Changes
