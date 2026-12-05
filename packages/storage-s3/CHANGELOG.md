@@ -1,5 +1,13 @@
 # @nuxt-atelier/storage-s3
 
+## 0.1.6
+
+### Patch Changes
+
+- afdc492: Media files answer byte-range requests with `206 Partial Content` (and `416` past the end), so videos play on iPhone and Mac Safari and players can seek. Each storage driver reads only the requested bytes, and an open-ended range gets at most 4 MiB, so videos also play on Vercel, whose responses are capped at 4.5 MB. A custom driver's `get` receives the optional range; one that ignores it still serves the whole file.
+- Updated dependencies [afdc492]
+  - nuxt-atelier@0.3.1
+
 ## 0.1.5
 
 ### Patch Changes

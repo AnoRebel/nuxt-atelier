@@ -1,5 +1,12 @@
 # @nuxt-atelier/layer
 
+## 0.1.7
+
+### Patch Changes
+
+- Updated dependencies [afdc492]
+  - nuxt-atelier@0.3.1
+
 ## 0.1.6
 
 ### Patch Changes

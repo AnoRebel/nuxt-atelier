@@ -133,7 +133,7 @@
     },
     "packages/core": {
       "name": "nuxt-atelier",
-      "version": "0.3.0",
+      "version": "0.3.1",
       "bin": {
         "atelier": "./dist/cli/index.mjs",
       },
@@ -244,7 +244,7 @@
     },
     "packages/layer": {
       "name": "@nuxt-atelier/layer",
-      "version": "0.1.6",
+      "version": "0.1.7",
       "peerDependencies": {
         "@nuxt-atelier/admin": "workspace:*",
         "nuxt": ">=4.6.0",
@@ -253,7 +253,7 @@
     },
     "packages/storage-s3": {
       "name": "@nuxt-atelier/storage-s3",
-      "version": "0.1.5",
+      "version": "0.1.6",
       "dependencies": {
         "@nuxt/kit": "catalog:",
         "aws4fetch": "catalog:media",
@@ -268,7 +268,7 @@
     },
     "packages/storage-vercel-blob": {
       "name": "@nuxt-atelier/storage-vercel-blob",
-      "version": "0.1.5",
+      "version": "0.1.6",
       "dependencies": {
         "@nuxt/kit": "catalog:",
         "@vercel/blob": "catalog:media",
