@@ -9,7 +9,7 @@
 import type { ModuleCustomTab } from '@nuxt/devtools-kit/types'
 import type { NuxtModule } from '@nuxt/schema'
 import { addDevServerHandler, defineNuxtModule } from '@nuxt/kit'
-import { defineEventHandler, getRouterParam, setResponseHeader } from 'h3'
+import { defineEventHandler, getRequestURL, setResponseHeader } from 'h3'
 import { applyProjectMigrations, listJobs, projectFromNuxt, retryJob, withMigrationLock } from 'nuxt-atelier/project'
 import { renderPanel } from './panel'
 
@@ -32,10 +32,11 @@ const module: NuxtModule = defineNuxtModule({
     const project = () => projectFromNuxt(nuxt)
     const adminBase = () => ((nuxt.options.runtimeConfig.public as { atelier?: { admin?: { base?: string } } }).atelier?.admin?.base ?? '/admin')
 
+    // dev handlers are mounted by prefix, not routed: the section is the URL's last segment
     addDevServerHandler({
-      route: `${PANEL}/:section`,
+      route: PANEL,
       handler: defineEventHandler(async (event) => {
-        const section = getRouterParam(event, 'section') as typeof SECTIONS[number]
+        const section = getRequestURL(event).pathname.split('/').findLast(Boolean) as typeof SECTIONS[number]
         if (!SECTIONS.includes(section))
           return new Response('Not found', { status: 404 })
         setResponseHeader(event, 'content-type', 'text/html; charset=utf-8')
