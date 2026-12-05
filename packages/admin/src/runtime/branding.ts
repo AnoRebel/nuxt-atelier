@@ -34,9 +34,9 @@ interface AdminBranding {
   navigation?: { groups?: string[] }
 }
 
-export const INSPECTOR_SECTIONS = ['status', 'schedule', 'seo', 'comments', 'history'] as const
-export type InspectorSection = typeof INSPECTOR_SECTIONS[number]
-export const DASHBOARD_WIDGETS = ['drafts', 'scheduled', 'activity', 'shortcuts'] as const
+const INSPECTOR_SECTIONS = ['status', 'schedule', 'seo', 'comments', 'history'] as const
+type InspectorSection = typeof INSPECTOR_SECTIONS[number]
+const DASHBOARD_WIDGETS = ['drafts', 'scheduled', 'activity', 'shortcuts'] as const
 export type DashboardWidget = typeof DASHBOARD_WIDGETS[number]
 
 export function useBranding() {

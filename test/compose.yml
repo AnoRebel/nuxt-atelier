@@ -3,6 +3,8 @@
 #   ATELIER_TEST_MYSQL_URL=mysql://atelier:atelier@127.0.0.1:53906/atelier
 #   ATELIER_TEST_MARIADB_URL=mariadb://atelier:atelier@127.0.0.1:53907/atelier
 #   ATELIER_TEST_LIBSQL_URL=libsql://127.0.0.1:58080?tls=0   (the libSQL server Turso runs)
+#     It keeps every run's history, which a new embedded replica downloads: after many runs, start it afresh
+#     (docker compose -f test/compose.yml up -d --force-recreate libsql)
 #   ATELIER_TEST_S3_URL=http://atelier:atelier-secret@127.0.0.1:59000/atelier   (RustFS: S3-compatible media storage)
 # CI runs the same images as service containers (.github/workflows/ci.yml).
 name: atelier-test
