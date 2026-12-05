@@ -78,6 +78,11 @@ describe('AI assist', async () => {
     expect(assistant.system).not.toContain('secrets')
   })
 
+  it('turns an empty answer into an error, never a blank suggestion', async () => {
+    const empty = await api('admin', 'POST', '/ai/suggest', { action: 'rewrite', type: 'posts', field: 'body', text: 'Say NOTHING' })
+    expect([empty.status, empty.body.message]).toEqual([502, 'The AI provider gave no answer. Try again.'])
+  })
+
   it('translates, keeping a block\'s structure, ids and links whatever the model returns', async () => {
     expect((await api('writer', 'POST', '/ai/suggest', { action: 'translate', type: 'posts', field: 'title', value: 'Hello', to: 'fr', from: 'en' })).body).toEqual({ suggestion: '[fr] Hello' })
     const block = { id: 'b1', type: 'Hero', props: { title: 'Hello', link: { href: '/about' } } }

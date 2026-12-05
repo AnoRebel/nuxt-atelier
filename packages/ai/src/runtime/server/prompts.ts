@@ -121,6 +121,19 @@ export function parseProposals(answer: string): Proposal[] {
     const method = String(p.method ?? '').toUpperCase()
     if (!METHODS.has(method) || typeof p.path !== 'string' || !ALLOWED.test(p.path) || p.path.includes('..'))
       return []
-    return [{ method: method as Proposal['method'], path: p.path, ...p.body === undefined || method === 'GET' || method === 'DELETE' ? {} : { body: p.body }, summary: String(p.summary ?? `${method} ${p.path}`).slice(0, 300) }]
+    // models often send the body as a JSON string; a content API body is always an object
+    let body: unknown = p.body
+    if (typeof body === 'string') {
+      try {
+        body = JSON.parse(body)
+      }
+      catch {
+        // not JSON: dropped below, a body must be an object
+      }
+    }
+    const sendsBody = body !== undefined && method !== 'GET' && method !== 'DELETE'
+    if (sendsBody && (typeof body !== 'object' || body === null || Array.isArray(body)))
+      return []
+    return [{ method: method as Proposal['method'], path: p.path, ...sendsBody ? { body } : {}, summary: String(p.summary ?? `${method} ${p.path}`).slice(0, 300) }]
   }).slice(0, 20)
 }

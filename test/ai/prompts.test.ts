@@ -45,6 +45,11 @@ describe('AI assist prompts', () => {
       { method: 'GET', path: '/api/_atelier/collections/posts?filter={"title":{"eq":"x"}}', summary: 'Find' },
     ])
     expect(parseProposals('I would delete everything')).toEqual([])
+    // a body sent as a JSON string is read as the object; one that isn't an object drops the request
+    expect(parseProposals(JSON.stringify([
+      { method: 'POST', path: '/api/_atelier/collections/posts', body: '{"data": {"title": "Hello"}}', summary: 'Create it' },
+      { method: 'POST', path: '/api/_atelier/collections/posts', body: 'title: Hello', summary: 'Not JSON' },
+    ]))).toEqual([{ method: 'POST', path: '/api/_atelier/collections/posts', body: { data: { title: 'Hello' } }, summary: 'Create it' }])
   })
 })
 

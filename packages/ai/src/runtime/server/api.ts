@@ -40,6 +40,14 @@ const plainText = (value: unknown): string => typeof value === 'string'
     ? value.map(plainText).filter(Boolean).join(' ')
     : value && typeof value === 'object' ? Object.entries(value).filter(([k]) => k !== 'id' && k !== 'type').map(([, v2]) => plainText(v2)).filter(Boolean).join(' ') : ''
 
+// a model can answer with nothing (out of tokens, a refusal): never a blank suggestion that would empty the field
+function answer(text: string): string {
+  const trimmed = text.trim()
+  if (!trimmed)
+    throw apiError(502, 'The AI provider gave no answer. Try again.')
+  return trimmed
+}
+
 async function usageTable() {
   const tables = await useAtelierTables()
   return { db: (await useAtelierDatabase()).db, table: tables.atelier_ai_usage }
@@ -99,13 +107,13 @@ export default defineEventHandler(async (event) => {
       const label = (definition.fields[input.field] as { label?: string }).label ?? input.field
       const result = await ai.generate(textPrompt(input.action, input.text, { label, locale: input.locale }))
       await record(event, user, input.action, input.type, result.usage)
-      return { suggestion: result.text.trim() }
+      return { suggestion: answer(result.text) }
     }
     if (input.action === 'translate') {
       allowed(input.type, input.field)
       const result = await ai.generate({ ...translatePrompt(input.value, input.to, input.from), maxOutputTokens: 4096 })
       await record(event, user, 'translate', input.type, result.usage)
-      return { suggestion: typeof input.value === 'string' ? result.text.trim() : mergeTranslation(input.value, result.text) }
+      return { suggestion: typeof input.value === 'string' ? answer(result.text) : mergeTranslation(input.value, result.text) }
     }
     if (input.action === 'seo') {
       const definition = allowed(input.type)
@@ -139,7 +147,7 @@ export default defineEventHandler(async (event) => {
     const data = new Uint8Array(await new Response(file.stream).arrayBuffer())
     const result = await ai.generate({ ...altPrompt(item.filename, input.locale), images: [{ data, mediaType: item.mime }] })
     await record(event, user, 'alt', null, result.usage)
-    return { suggestion: result.text.trim().slice(0, 300) }
+    return { suggestion: answer(result.text).slice(0, 300) }
   }
 
   if (action === 'assistant' && method === 'POST') {

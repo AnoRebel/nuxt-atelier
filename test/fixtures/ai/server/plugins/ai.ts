@@ -23,6 +23,8 @@ export default () => {
         return { text: request.prompt.replaceAll('Hello', 'Bonjour').replace(/"id":"[^"]+"/, '"id":"changed"'), usage }
       if (request.system.includes('translate'))
         return { text: `[fr] ${request.prompt}`, usage }
+      if (request.prompt.endsWith('NOTHING'))
+        return { text: ' \n', usage }
       if (request.system.includes('alt text'))
         return { text: `A picture (${request.images?.length ?? 0} image)`, usage }
       return { text: `Better: ${request.prompt.split('\n\n').pop()}`, usage }
