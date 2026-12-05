@@ -43,8 +43,8 @@ describe.skipIf(!enabled)('Docker and Docker Compose (examples/hosting/docker)',
       throw new Error(`${error.message}\n${await logs()}`)
     })
     await expectRunning(`http://127.0.0.1:${port}`, logs)
-    const { stdout } = await compose('exec', '-T', 'db', 'psql', '-U', 'atelier', '-d', 'atelier', '-tAc', 'select count(*) from atelier_jobs')
-    expect(stdout.trim()).toBe('0') // the app's tables are in PostgreSQL
+    const { stdout } = await compose('exec', '-T', 'db', 'psql', '-U', 'atelier', '-d', 'atelier', '-tAc', 'select to_regclass(\'atelier_jobs\') is not null')
+    expect(stdout.trim()).toBe('t') // the app's tables are in PostgreSQL (rows depend on jobs queued at startup)
   }, 900_000)
 
   it('runs the image alone with SQLite on a volume, as `docker run`, and its HEALTHCHECK passes', async () => {
