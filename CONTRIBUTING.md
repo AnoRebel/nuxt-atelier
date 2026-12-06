@@ -6,7 +6,7 @@ Thanks for helping. This guide gets you from a clean clone to running lint, buil
 
 Requirements:
 
-- [Bun](https://bun.com) 1.4.4 (the package manager and script runner)
+- [Bun](https://bun.com) 1.4.5 (the package manager and script runner)
 - Node.js `^24.15.0` or `>=26`
 
 ```bash

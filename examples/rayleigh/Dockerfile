@@ -1,6 +1,6 @@
 # Rayleigh in a container: docker build -t rayleigh . && docker run -p 3000:3000 -v rayleigh-data:/app/.data rayleigh
 # (for your own copy of the app, installed from npm; in this repository, the packages come from the workspace)
-FROM oven/bun:1.4.4 AS bun
+FROM oven/bun:1.4.5 AS bun
 
 FROM node:26-slim AS build
 COPY --from=bun /usr/local/bin/bun /usr/local/bin/bun

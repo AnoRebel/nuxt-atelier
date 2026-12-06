@@ -1,6 +1,6 @@
 # Nuxt Atelier's live demo: this example in demo mode, from the workspace's packages.
 # Build from the repository's root: docker build -f examples/rayleigh/demo.Dockerfile -t nuxt-atelier-demo .
-FROM oven/bun:1.4.4 AS bun
+FROM oven/bun:1.4.5 AS bun
 
 FROM node:26-slim AS build
 COPY --from=bun /usr/local/bin/bun /usr/local/bin/bun

@@ -34,7 +34,7 @@
       "build": {
         "@nuxt/module-builder": "1.0.3",
         "typescript": "6.0.3",
-        "@types/bun": "1.4.4",
+        "@types/bun": "1.4.5",
         "vue-tsc": "3.3.14"
       },
       "quality": {

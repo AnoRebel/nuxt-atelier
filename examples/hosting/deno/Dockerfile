@@ -1,5 +1,5 @@
 # Nuxt Atelier on Deno, in a container. Build from your app's root: docker build -t my-site .
-FROM oven/bun:1.4.4 AS bun
+FROM oven/bun:1.4.5 AS bun
 
 # Nuxt builds on Node; the server it builds runs on Deno
 FROM node:26-slim AS build
