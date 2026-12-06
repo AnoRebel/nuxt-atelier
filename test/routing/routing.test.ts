@@ -163,6 +163,28 @@ describe('site routing', async () => {
     await api(`/api/_atelier/collections/pages/${created.body.id}`, 'DELETE')
   })
 
+  it('loads a lazy query after client navigation: pending first, then the entries', async () => {
+    const project = await api('/api/_atelier/collections/projects', 'POST', { data: { name: 'Lantern', slug: 'lantern' } })
+    const browser = await createPage()
+    await browser.goto(url('/contact'), { waitUntil: 'networkidle' })
+    let release!: () => void
+    const held = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    await browser.route('**/api/_atelier/collections/projects?**', async (route) => {
+      await held
+      await route.continue()
+    })
+    await browser.evaluate(() => (document.querySelector('#__nuxt') as unknown as { __vue_app__: { config: { globalProperties: { $router: { push: (path: string) => Promise<unknown> } } } } }).__vue_app__.config.globalProperties.$router.push('/lazy-projects'))
+    // the page is there while the query waits
+    await browser.locator('.lazy-projects[data-status="pending"]').waitFor({ state: 'attached' })
+    expect(await browser.locator('.lazy-project').count()).toBe(0)
+    release()
+    await browser.locator('.lazy-projects[data-status="success"] .lazy-project', { hasText: 'Lantern' }).waitFor()
+    await browser.close()
+    await api(`/api/_atelier/collections/projects/${project.body.id}`, 'DELETE')
+  })
+
   it('serves each locale\'s pattern with the type\'s component and layout (Pruvious #73)', async () => {
     const { body } = await api('/api/_atelier/collections/projects', 'POST', { data: { name: 'Harbour', slug: 'harbour' } })
     expect(body.path).toBe('/projects/harbour')

@@ -15,7 +15,15 @@ export function queryChecks() {
   useAtelierQuery('articles', { filter: { summary: { eq: 'x' } } })
   const { data: one } = useAtelierEntry('articles', 'id')
   const status: 'draft' | 'published' | undefined = one.value?.data.status
-  return [title, status] as const
+  // useFetch's options pass through; `default` makes data never undefined
+  const { data: lazy, status: loading } = useAtelierQuery('articles', {}, { lazy: true, server: false, default: () => ({ items: [], total: 0, next: null }) })
+  const count: number = lazy.value.items.length
+  const pending: boolean = loading.value === 'pending'
+  // @ts-expect-error Atelier sets the request itself
+  useAtelierQuery('articles', {}, { method: 'POST' })
+  const { data: entry } = useAtelierEntry('articles', 'id', { depth: 1, lazy: true })
+  const entryTitle: string | undefined = entry.value?.data.title
+  return [title, status, count, pending, entryTitle] as const
 }
 
 export function routeEntryChecks() {
