@@ -1,5 +1,12 @@
 # nuxt-atelier
 
+## 0.4.1
+
+### Patch Changes
+
+- aaf6699: Images uploaded from server code (`useAtelierMedia().upload()`, as seed and import scripts do) get their width, height and placeholder at once, like admin uploads; before, only the upload endpoint measured them. `<AtelierImage>` and `<AtelierPicture>` no longer render an empty `style=""` on images without a placeholder.
+- 8678ef7: `useAtelierQuery` and `useAtelierEntry` are keyed by what they ask for, so a page loaded directly hydrates with the server's data. Before, `useFetch`'s automatic key (its call site) differed between the package's server and client builds: every query was fetched again in the browser, and with `lazy: true` the page hydrated as `pending`, with hydration mismatches. Components asking for the same collection query, or the same entry, now share one request; a `key` you pass still wins.
+
 ## 0.4.0
 
 ### Minor Changes
