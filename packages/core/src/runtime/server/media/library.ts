@@ -14,7 +14,7 @@ import { affected, MEDIA_TARGET } from '../db/store'
 import { buildTables } from '../db/tables'
 import { singleSite } from '../sites'
 import { storageKey } from './storage'
-import { RESIZABLE_MIMES } from './images'
+import { imageInfo, RESIZABLE_MIMES } from './images'
 
 /** What may be uploaded by default: types recognised from their content. */
 const DEFAULT_ACCEPT = ['image/*', 'video/*', 'audio/*', 'application/pdf']
@@ -217,6 +217,7 @@ export function createMediaLibrary(driver: AtelierDriver, storage: StorageDriver
       const id = crypto.randomUUID()
       const key = storageKey(id, input.filename)
       const seen = { bytes: 0 }
+      let item: MediaItem
       try {
         await storage.put(key, whole.pipeThrough(limited(options.maxUploadSize, seen)), { contentType: type.mime })
         const now = new Date().toISOString()
@@ -243,12 +244,15 @@ export function createMediaLibrary(driver: AtelierDriver, storage: StorageDriver
           ...site.scoped ? { site: input.shared ? null : site.name } : {},
         }
         await db.insert(media).values(row)
-        return toItem(row)
+        item = toItem(row)
       }
       catch (error) {
         await storage.delete(key).catch(() => {})
         throw error
       }
+      // an image's size and placeholder, with sharp; it's stored either way
+      const info = await imageInfo(storage, item).catch(() => undefined)
+      return info ? (await this.setMeasured(item.id, info)) ?? item : item
     },
 
     /** Starts a resumable upload of a `size`-byte file. 413 past `maxUploadSize`. */

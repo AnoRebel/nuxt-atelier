@@ -5,7 +5,7 @@ import type { MediaSummary } from '../../shared/query'
 import type { ImageFormat, ImagePlaceholder, ImageRatio } from '../media'
 import { defineComponent, h } from 'vue'
 import { useAtelierConfig } from '../composables/useAtelierConfig'
-import { imageAttributes } from '../media'
+import { imageAttributes, withoutEmptyStyle } from '../media'
 
 export default defineComponent({
   name: 'AtelierImage',
@@ -22,6 +22,6 @@ export default defineComponent({
     const config = useAtelierConfig() as { mediaWidths?: number[], mediaProvider?: string, mediaPlaceholder?: ImagePlaceholder | '', siteUrl?: string }
     const widths = config.mediaWidths ?? []
     const provider = config.mediaProvider ? { template: config.mediaProvider, site: config.siteUrl ?? '' } : undefined
-    return () => h('img', { ...imageAttributes(props.media, props, widths, provider, config.mediaPlaceholder || false), loading: props.loading, decoding: 'async' })
+    return () => h('img', { ...withoutEmptyStyle(imageAttributes(props.media, props, widths, provider, config.mediaPlaceholder || false)), loading: props.loading, decoding: 'async' })
   },
 })

@@ -27,6 +27,15 @@ const BLUR = /^data:image\/webp;base64,[A-Za-z0-9+/]+=*$/
  * The background an image shows until it loads: its colour, with the blurred preview over it for `blur`,
  * placed at the focal point as a crop would be. Undefined without a recorded placeholder.
  */
+/** `<img>` attributes without an empty `style`, which server rendering would write out as `style=""`. */
+export function withoutEmptyStyle<T extends { style?: string }>(attrs: T): T {
+  if (attrs.style)
+    return attrs
+  const copy = { ...attrs }
+  delete copy.style
+  return copy
+}
+
 export function placeholderStyle(media: MediaSummary, mode: ImagePlaceholder): string | undefined {
   const color = media.placeholder?.color
   if ((mode !== 'blur' && mode !== 'color') || !color || !COLOR.test(color)) // 'false' from an env override too

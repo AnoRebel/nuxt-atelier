@@ -606,6 +606,7 @@ describe('site routing', async () => {
     expect(img).toContain('sizes="50vw"')
     expect(img).toContain('loading="lazy"')
     expect(img).toContain(`style="background:${picture.placeholder.color} url(&quot;data:image/webp;base64,`) // shown until it loads (media.placeholder: 'blur')
+    expect(html).not.toContain('style=""') // images without a placeholder have no style at all
     expect((await fetch(`${picture.url}?w=333`)).status).toBe(400) // only the configured widths
     expect((await fetch(`${picture.url}?w=320&ar=5:1`)).status).toBe(400)
 

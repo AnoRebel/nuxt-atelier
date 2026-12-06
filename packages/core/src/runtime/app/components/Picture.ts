@@ -5,7 +5,7 @@ import type { MediaSummary } from '../../shared/query'
 import type { ImagePlaceholder, ImageRatio } from '../media'
 import { defineComponent, h } from 'vue'
 import { useAtelierConfig } from '../composables/useAtelierConfig'
-import { imageAttributes } from '../media'
+import { imageAttributes, withoutEmptyStyle } from '../media'
 
 export default defineComponent({
   name: 'AtelierPicture',
@@ -22,7 +22,7 @@ export default defineComponent({
     const widths = config.mediaWidths ?? []
     const provider = config.mediaProvider ? { template: config.mediaProvider, site: config.siteUrl ?? '' } : undefined
     return () => {
-      const img = imageAttributes(props.media, props, widths, provider, config.mediaPlaceholder || false)
+      const img = withoutEmptyStyle(imageAttributes(props.media, props, widths, provider, config.mediaPlaceholder || false))
       // not resizable, or an image service choosing the format itself: just the image
       if (!('srcset' in img) || provider)
         return h('img', { ...img, loading: props.loading, decoding: 'async' })

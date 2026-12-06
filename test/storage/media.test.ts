@@ -54,6 +54,7 @@ describe.each(engines)('%s media library', (_, url) => {
   it('stores an upload under its id, its type from its content', async () => {
     const item = await library.upload({ body: stream(PNG), filename: 'Team photo (final).jpg', createdBy: 'u1' })
     expect(item).toMatchObject({ mime: 'image/png', size: PNG.length, filename: 'Team photo (final).jpg', key: `${item.id}/Team-photo-final-.jpg`, folder: '', tags: [], private: false })
+    expect([item.width, item.height, item.placeholder]).toEqual([1, 1, expect.any(Object)]) // measured here, not only by the upload endpoint
     expect(readFileSync(join(dir, item.key))).toEqual(Buffer.from(PNG))
     const stored = (await library.storage.get(item.key))!
     expect(stored.size).toBe(PNG.length)
