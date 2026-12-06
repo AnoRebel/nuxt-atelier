@@ -1,5 +1,17 @@
 # @nuxt-atelier/admin
 
+## 0.4.1
+
+### Patch Changes
+
+- 1b583fe: Crystal Neuo 4.8. While a collection list loads, screen readers now hear "Loading…" (in the admin's language) instead of nothing.
+- 5c24c9a: Scheduled backups. With `backups: { every: 24, keep: 7 }`, a background job writes a gzipped export of the database (as `atelier export` does) to the media storage under `atelier-backups/`, and keeps the newest seven; `backups.exclude` leaves out groups like `logs`, `jobs` or `users`, as `atelier export --exclude` now does. Administrators can start a backup, list backups and download one through `/api/_atelier/backups`, then restore it with `atelier import`. Storage drivers gain an optional `list(prefix)`; the local, S3 and Vercel Blob drivers implement it. The backup docs now list everything an export holds: every table but sessions and rate-limit counters.
+- Updated dependencies [f5bc4d2]
+- Updated dependencies [2457083]
+- Updated dependencies [7fbdcd4]
+- Updated dependencies [5c24c9a]
+  - nuxt-atelier@0.4.0
+
 ## 0.4.0
 
 ### Minor Changes

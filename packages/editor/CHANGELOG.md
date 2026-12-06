@@ -1,5 +1,11 @@
 # @nuxt-atelier/editor
 
+## 0.1.3
+
+### Patch Changes
+
+- 1b583fe: Crystal Neuo 4.8. While a collection list loads, screen readers now hear "Loading…" (in the admin's language) instead of nothing.
+
 ## 0.1.2
 
 ### Patch Changes

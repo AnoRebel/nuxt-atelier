@@ -1,5 +1,14 @@
 # nuxt-atelier
 
+## 0.4.0
+
+### Minor Changes
+
+- f5bc4d2: `useAtelierQuery`, `useAtelierEntry` and `useAtelierSingleton` take `useFetch`'s options (`lazy`, `server`, `default`, `immediate`, `watch`, `getCachedData`, `dedupe`…), typed as `AtelierFetchOptions`: `useAtelierQuery` as a third argument, the others beside `depth` and `locale`. With `lazy: true` a page renders without waiting for its content, for loading skeletons; with `default`, `data` is never undefined.
+- 2457083: Image placeholders: until an image loads, `<AtelierImage>` and `<AtelierPicture>` show its dominant colour with a tiny blurred preview, recorded at upload and sent inline with the page. `media.placeholder` chooses `'blur'` (the default), `'color'` or `false`. A background job fills in images uploaded earlier. **Breaking:** the media table has a new `placeholder` column; run `atelier migrate generate` and apply the migration (see [the upgrade notes](https://nuxt-atelier.anorebel.net/getting-started/upgrading#04-image-placeholders-need-a-migration)).
+- 7fbdcd4: Faster navigation on slow connections. `navigation.reuse` (60 seconds by default) lets the browser reuse an entry it loaded moments ago, so going back or forward to a page doesn't wait for the server again. `navigation.prefetch: true` loads a linked entry when its `<NuxtLink>` prefetches. The routing docs also note that a page component needs a single root element, with no comments beside it.
+- 5c24c9a: Scheduled backups. With `backups: { every: 24, keep: 7 }`, a background job writes a gzipped export of the database (as `atelier export` does) to the media storage under `atelier-backups/`, and keeps the newest seven; `backups.exclude` leaves out groups like `logs`, `jobs` or `users`, as `atelier export --exclude` now does. Administrators can start a backup, list backups and download one through `/api/_atelier/backups`, then restore it with `atelier import`. Storage drivers gain an optional `list(prefix)`; the local, S3 and Vercel Blob drivers implement it. The backup docs now list everything an export holds: every table but sessions and rate-limit counters.
+
 ## 0.3.2
 
 ### Patch Changes

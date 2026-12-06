@@ -1,5 +1,17 @@
 # @nuxt-atelier/ai
 
+## 0.1.5
+
+### Patch Changes
+
+- Updated dependencies [1b583fe]
+- Updated dependencies [f5bc4d2]
+- Updated dependencies [2457083]
+- Updated dependencies [7fbdcd4]
+- Updated dependencies [5c24c9a]
+  - @nuxt-atelier/admin@0.4.1
+  - nuxt-atelier@0.4.0
+
 ## 0.1.4
 
 ### Patch Changes
