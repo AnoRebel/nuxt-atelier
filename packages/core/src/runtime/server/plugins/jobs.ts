@@ -4,6 +4,7 @@ import type { Message } from '../webhooks'
 import { singleSite, useAtelierAudit, useAtelierDatabase, useAtelierEntries, useAtelierJobs, useAtelierMedia, useAtelierSchema, useAtelierServerConfig, useAtelierStorage, useAtelierWebhooks } from '../index'
 import type { ExportGroup } from '../backup'
 import { BACKUP_JOB, isExportGroup, writeBackup } from '../backup'
+import { imageInfo } from '../media/images'
 import { defineJob } from '../jobs'
 import { defineMailJob } from '../mail'
 import { runScheduled, SCHEDULE_JOB } from '../schedule'
@@ -35,6 +36,17 @@ export default () => {
     const { name, counts } = await writeBackup(await useAtelierDatabase(), await useAtelierSchema(), await useAtelierStorage(), { keep: backups.keep, exclude: (backups.exclude ?? []).filter(isExportGroup) })
     logger.info(`Backup ${name}: ${Object.values(counts).reduce((a, b) => a + b, 0)} rows`)
   }, { every: backups.every * 3600_000 })
+
+  // placeholders for images uploaded before they were recorded, a batch an hour (new uploads get theirs at once)
+  defineJob('atelier:media:placeholders', async () => {
+    const library = await useAtelierMedia(singleSite) // media isn't per site here
+    for (const item of await library.unmeasured(25)) {
+      const info = await imageInfo(library.storage, item)
+      if (!info)
+        return // no sharp on this server
+      await library.setMeasured(item.id, info)
+    }
+  }, { every: 3600_000 })
 
   // webhook deliveries, retried with the queue's backoff
   defineJob<{ webhookId: string, message: Message }>(WEBHOOK_JOB, (payload, job) => runDelivery(payload, job.attempts))

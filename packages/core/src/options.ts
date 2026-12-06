@@ -45,6 +45,10 @@ export const optionsSchema = v.strictObject({
       v.check(t => t.includes('{src}') && t.includes('{w}'), 'expected a URL template with {src} and {w}'),
       v.description('An image service that makes the variants instead of this server, for hosts without `sharp`: a URL template with `{src}` (the file\'s absolute URL), `{w}`, and optionally `{h}` (for a ratio), `{fx}` and `{fy}` (the focal point, 0–1). Cloudflare: `/cdn-cgi/image/width={w},height={h},fit=cover,gravity={fx}x{fy},format=auto/{src}`.'),
     )),
+    placeholder: v.optional(v.pipe(
+      v.union([v.picklist(['blur', 'color']), v.literal(false)], 'accepted: "blur", "color", false'),
+      v.description('What `<AtelierImage>` and `<AtelierPicture>` show while an image loads: `blur`, its dominant colour with a tiny blurred preview over it (a few hundred bytes in the page per image); `color`, the colour alone; `false`, nothing. Both are recorded when an image is uploaded (with `sharp`), for opaque images only; images uploaded earlier get theirs within the hour. Override at runtime with `NUXT_PUBLIC_ATELIER_MEDIA_PLACEHOLDER`.'),
+    ), 'blur'),
   }), {}),
   locales: v.optional(v.pipe(
     v.strictObject({

@@ -508,6 +508,7 @@ export function buildTables(dialect: Dialect, schema: ContentSchema): Record<str
       folder: kit.key('folder', 255).notNull(), // '' for the top level, else like "team/2026"
       tags: kit.json('tags').notNull(),
       focal: kit.json('focal'), // { x, y } from 0 to 1
+      placeholder: kit.json('placeholder'), // { color, blur } shown while an image loads; {} for none (not opaque); null until measured
       private: kit.bool('private').notNull(),
       _createdBy: kit.key('_created_by', ID),
       _createdAt: kit.key('_created_at', TIMESTAMP).notNull(),

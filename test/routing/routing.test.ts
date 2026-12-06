@@ -589,7 +589,7 @@ describe('site routing', async () => {
     // a real image: measured at upload, and served as variants made with sharp
     const wide = new Uint8Array(await sharp({ create: { width: 800, height: 400, channels: 3, background: '#3366cc' } }).png().toBuffer())
     const picture = (await upload(wide, 'filename=wide.png')).body
-    expect(picture).toMatchObject({ width: 800, height: 400 })
+    expect(picture).toMatchObject({ width: 800, height: 400, placeholder: { color: expect.stringMatching(/^#[0-9a-f]{6}$/), blur: expect.stringMatching(/^data:image\/webp;base64,/) } })
     const square = await fetch(`${picture.url}?w=320&ar=1:1&format=webp`)
     expect([square.status, square.headers.get('content-type'), square.headers.get('cache-control')]).toEqual([200, 'image/webp', 'public, max-age=31536000, immutable'])
     expect(await sharp(new Uint8Array(await square.arrayBuffer())).metadata()).toMatchObject({ width: 320, height: 320, format: 'webp' })
@@ -605,6 +605,7 @@ describe('site routing', async () => {
     expect(img).toContain(`srcset="${picture.url}?w=320&amp;ar=1:1 320w, ${picture.url}?w=640&amp;ar=1:1 400w"`)
     expect(img).toContain('sizes="50vw"')
     expect(img).toContain('loading="lazy"')
+    expect(img).toContain(`style="background:${picture.placeholder.color} url(&quot;data:image/webp;base64,`) // shown until it loads (media.placeholder: 'blur')
     expect((await fetch(`${picture.url}?w=333`)).status).toBe(400) // only the configured widths
     expect((await fetch(`${picture.url}?w=320&ar=5:1`)).status).toBe(400)
 

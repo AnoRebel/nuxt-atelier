@@ -66,6 +66,7 @@ const module: NuxtModule<ModuleOptions> = defineNuxtModule<ModuleOptions>({
       siteUrl: '', // NUXT_PUBLIC_ATELIER_SITE_URL
       mediaWidths: resolved.media.widths, // the image variant widths, for srcset
       mediaProvider: resolved.media.provider ?? '', // an image service's URL template, when variants aren't made here
+      mediaPlaceholder: resolved.media.placeholder || '', // what shows while an image loads: 'blur', 'color', or '' (none)
       locales: resolveLocales(resolved.locales), // the content locales, for the admin and query helpers
       seo: { titleTemplate: resolved.seo.titleTemplate, jsonLd: resolved.seo.jsonLd ?? null },
       admin: { base: resolved.admin.base, passkeys: resolved.auth.passkeys },

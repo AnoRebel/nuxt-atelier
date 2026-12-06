@@ -1,7 +1,7 @@
 // Image variants: a width from `media.widths`, an aspect ratio cropped around the focal point, a format,
 // made with sharp (an optional dependency) on first request and kept in storage. Without sharp (Workers,
 // edge runtimes) originals are served as they are.
-import type { MediaItem } from './library'
+import type { MediaItem, MediaPlaceholder } from './library'
 import type { StorageDriver } from './storage'
 
 export const ASPECTS = ['1:1', '4:3', '3:4', '3:2', '2:3', '16:9', '9:16', '21:9'] as const
@@ -15,7 +15,8 @@ export interface Variant {
 }
 
 /** Formats sharp can read: the images variants are made of. GIFs keep their animation as originals. */
-const RESIZABLE = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/avif', 'image/tiff'])
+export const RESIZABLE_MIMES = ['image/jpeg', 'image/png', 'image/webp', 'image/avif', 'image/tiff'] as const
+const RESIZABLE = new Set<string>(RESIZABLE_MIMES)
 export const resizable = (item: MediaItem) => RESIZABLE.has(item.mime)
 
 type Sharp = typeof import('sharp').default
@@ -83,16 +84,36 @@ export async function variantFile(storage: StorageDriver, item: MediaItem, varia
   return { stream: new Response(output).body!, size: output.length }
 }
 
-/** An image's width and height (after its EXIF orientation), or undefined without sharp. */
-export async function imageSize(storage: StorageDriver, item: MediaItem): Promise<{ width: number, height: number } | undefined> {
+/** The longest side of a blurred preview, in pixels: a few hundred bytes as WebP. */
+const PREVIEW = 16
+
+/**
+ * An image's width and height (after its EXIF orientation), and what shows while it loads: its dominant
+ * colour and a tiny preview, for an opaque image only (`{}` otherwise). Undefined without sharp, or for a
+ * file that isn't an image sharp resizes.
+ */
+export async function imageInfo(storage: StorageDriver, item: MediaItem): Promise<{ width?: number, height?: number, placeholder: MediaPlaceholder } | undefined> {
   const sharp = await loadSharp()
   if (!sharp || !resizable(item))
     return undefined
   const file = await storage.get(item.key)
   if (!file)
-    return undefined
-  const meta = await sharp(new Uint8Array(await new Response(file.stream).arrayBuffer())).metadata().catch(() => undefined)
+    return { placeholder: {} } // the file is gone: measured, nothing to show
+  const input = new Uint8Array(await new Response(file.stream).arrayBuffer())
+  const meta = await sharp(input).metadata().catch(() => undefined)
   if (!meta?.width || !meta.height)
-    return undefined
-  return (meta.orientation ?? 1) >= 5 ? { width: meta.height, height: meta.width } : { width: meta.width, height: meta.height }
+    return { placeholder: {} } // unreadable: measured, nothing to show
+  const size = (meta.orientation ?? 1) >= 5 ? { width: meta.height, height: meta.width } : { width: meta.width, height: meta.height }
+  try {
+    const tiny = await sharp(input, { failOn: 'error' }).rotate().resize(PREVIEW, PREVIEW, { fit: 'inside' }).png().toBuffer()
+    const stats = await sharp(tiny).stats()
+    if (!stats.isOpaque)
+      return { ...size, placeholder: {} }
+    const hex = (n: number) => n.toString(16).padStart(2, '0')
+    const blur = await sharp(tiny).webp({ quality: 40 }).toBuffer()
+    return { ...size, placeholder: { color: `#${hex(stats.dominant.r)}${hex(stats.dominant.g)}${hex(stats.dominant.b)}`, blur: `data:image/webp;base64,${blur.toString('base64')}` } }
+  }
+  catch {
+    return { ...size, placeholder: {} }
+  }
 }

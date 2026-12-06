@@ -91,6 +91,8 @@ export interface MediaSummary {
   caption: string | null
   credits: string | null
   focal: { x: number, y: number } | null
+  /** Its dominant colour and a tiny blurred preview (a data URL), for an opaque image; null until it's measured. */
+  placeholder?: { color?: string, blur?: string } | null
 }
 
 export interface TypedEntry<N extends CollectionName, Populated extends boolean = false> {

@@ -42,8 +42,13 @@ describe.each(engines)('%s query count', (_, url) => {
 
   /** A page with `blocks` blocks (half of them nested) and `relations` tags and people, each person tagged. */
   async function page(slug: string, blocks: number, relations: number) {
-    const tags = await Promise.all(Array.from({ length: relations }, (_, i) => store.save('tags', { data: { name: `${slug}-${i}` } })))
-    const people = await Promise.all(Array.from({ length: relations }, (_, i) => store.save('people', { data: { name: `${slug}-${i}`, tags: tags.map(t => t.id) } })))
+    // one at a time: 20 parallel publishes into one table can deadlock MySQL past the store's retries, and this test is about reads
+    const tags = []
+    for (let i = 0; i < relations; i++)
+      tags.push(await store.save('tags', { data: { name: `${slug}-${i}` } }))
+    const people = []
+    for (let i = 0; i < relations; i++)
+      people.push(await store.save('people', { data: { name: `${slug}-${i}`, tags: tags.map(t => t.id) } }))
     const content = Array.from({ length: blocks / 2 }, (_, i) => ({ id: `${slug}${i}`, type: 'Card', props: { title: `${i}`, items: [{ id: `${slug}${i}n`, type: 'Card', props: { title: 'nested' } }] } }))
     return store.save('pages', { data: { slug, tags: tags.map(t => t.id), people: people.map(p => p.id), content } })
   }

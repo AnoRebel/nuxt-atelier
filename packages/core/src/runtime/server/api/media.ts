@@ -26,7 +26,7 @@ import { apiError, readValid, validated } from '../errors'
 import { assertMigrated, toHttpError, useAtelierMedia, useAtelierServerConfig } from '../index'
 import { ADMIN_ROLE } from '../../shared/policy'
 import { forgetCached } from '../cache'
-import { imageSize } from '../media/images'
+import { imageInfo } from '../media/images'
 import { ChunkError, MoveError, UploadError } from '../media/library'
 
 const count = (name: string) => v.optional(v.pipe(v.string(), v.regex(/^\d+$/, `${name}: expected a whole number`), v.transform(Number)))
@@ -96,10 +96,10 @@ export default defineEventHandler(async (event) => {
       throw apiError(403, 'Your role can\'t manage media')
   }
 
-  /** An image with its width and height recorded, when sharp can read them. */
+  /** An image with its width, height and placeholder recorded, when sharp can read it. */
   async function measured(item: MediaItem): Promise<MediaItem> {
-    const size = await imageSize(library.storage, item)
-    return size ? (await library.setDimensions(item.id, size))! : item
+    const info = await imageInfo(library.storage, item)
+    return info ? (await library.setMeasured(item.id, info))! : item
   }
 
   /** Resumable uploads (`/uploads/…`): each belongs to whoever started it. */

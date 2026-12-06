@@ -104,7 +104,7 @@ export function openApiDocument(schema: ContentSchema, info: { title?: string, v
         ...typeof route.pattern === 'string' ? {} : { paths: { type: 'object', additionalProperties: { type: 'string' }, description: 'The entry\'s URL in each locale' } },
         shadowed: { type: 'array', description: 'URLs of the entry that a page of the app serves instead (present only when there are some)', items: { type: 'object', properties: { path: { type: 'string' }, page: { type: 'string', description: 'The app page\'s route path' } }, required: ['path', 'page'] } },
       }
-  const mediaMap = { media: { type: 'object', description: 'The media items its fields use, by id: url, filename, mime, width, height, title, alt, caption, credits, focal. Absent when there are none.', additionalProperties: { type: 'object' } } }
+  const mediaMap = { media: { type: 'object', description: 'The media items its fields use, by id: url, filename, mime, width, height, title, alt, caption, credits, focal, placeholder. Absent when there are none.', additionalProperties: { type: 'object' } } }
   const translated = {
     locale: { type: 'string', description: 'This version\'s locale' },
     translations: { type: 'object', additionalProperties: { type: 'string' }, description: 'The ids of its translations (itself included), by locale' },

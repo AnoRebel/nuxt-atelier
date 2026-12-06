@@ -34,7 +34,7 @@ async function seed() {
     }
     const bytes = await useStorage('assets:seed').getItemRaw<Uint8Array>(`media/${file}`)
     const item = await library.upload({ body: new Response(bytes).body!, filename: file, folder: 'rayleigh', createdBy: null })
-    await library.setDimensions(item.id, { width, height })
+    await library.setMeasured(item.id, { width, height })
     await library.update(item.id, { alt: { [locale]: alt } })
     ids[key] = item.id
   }

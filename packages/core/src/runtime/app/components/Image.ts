@@ -2,7 +2,7 @@
 // a responsive <img> of a media item, sized so nothing shifts as it loads. Lazy by default.
 import type { PropType } from 'vue'
 import type { MediaSummary } from '../../shared/query'
-import type { ImageFormat, ImageRatio } from '../media'
+import type { ImageFormat, ImagePlaceholder, ImageRatio } from '../media'
 import { defineComponent, h } from 'vue'
 import { useAtelierConfig } from '../composables/useAtelierConfig'
 import { imageAttributes } from '../media'
@@ -19,9 +19,9 @@ export default defineComponent({
     loading: { type: String as PropType<'lazy' | 'eager'>, default: 'lazy' },
   },
   setup(props) {
-    const config = useAtelierConfig() as { mediaWidths?: number[], mediaProvider?: string, siteUrl?: string }
+    const config = useAtelierConfig() as { mediaWidths?: number[], mediaProvider?: string, mediaPlaceholder?: ImagePlaceholder | '', siteUrl?: string }
     const widths = config.mediaWidths ?? []
     const provider = config.mediaProvider ? { template: config.mediaProvider, site: config.siteUrl ?? '' } : undefined
-    return () => h('img', { ...imageAttributes(props.media, props, widths, provider), loading: props.loading, decoding: 'async' })
+    return () => h('img', { ...imageAttributes(props.media, props, widths, provider, config.mediaPlaceholder || false), loading: props.loading, decoding: 'async' })
   },
 })

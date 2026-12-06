@@ -33,7 +33,7 @@ describe('migrations in production', async () => {
     await startServer({ env: { NUXT_ATELIER_DATABASE_URL: freshDatabase() } })
     const response = await write()
     expect(response.status).toBe(503)
-    expect(JSON.stringify(await response.json())).toMatch(/1 pending migration \(\d+_init\)\. Run `atelier migrate apply`/)
+    expect(JSON.stringify(await response.json())).toMatch(/2 pending migrations \(\d+_init, \d+_media-placeholder\)\. Run `atelier migrate apply`/)
   })
 
   it('applies them at startup with migrations.autoApply', async () => {

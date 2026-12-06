@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "caf52fd9-7a5e-4705-80b4-6a0e852cc2e9",
+  "prevIds": [
+    "fda30b6f-54ce-4264-b156-60ad7f171397"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "atelier_media",
+        "placeholder"
+      ],
+      "writes": [
+        "s|col|public.atelier_media.placeholder",
+        "n|col|public.atelier_media.placeholder",
+        "e|col|public.atelier_media.placeholder"
+      ],
+      "reads": [
+        "n|tbl|public.atelier_media",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "atelier_media",
+        "name": "placeholder",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

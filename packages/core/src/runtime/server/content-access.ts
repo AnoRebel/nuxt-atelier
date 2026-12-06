@@ -181,6 +181,7 @@ export async function mediaOf(who: Caller, fields: Record<string, Field>, data: 
     caption: item.caption,
     credits: item.credits,
     focal: item.focal,
+    placeholder: item.placeholder,
   }]))
 }
 

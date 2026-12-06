@@ -8,12 +8,13 @@ import type { Filter, ListQuery } from '../db/query'
 import type { SiteContext } from '../sites'
 import type { StorageDriver } from './storage'
 import { fileTypeFromBuffer } from 'file-type'
-import { and, eq, inArray, isNull, lt, or, sql } from 'drizzle-orm'
+import { and, asc, eq, inArray, isNull, lt, or, sql } from 'drizzle-orm'
 import { afterCursor, compileFilter, compileSort, decodeCursor, encodeCursor, orderBy } from '../db/query'
 import { affected, MEDIA_TARGET } from '../db/store'
 import { buildTables } from '../db/tables'
 import { singleSite } from '../sites'
 import { storageKey } from './storage'
+import { RESIZABLE_MIMES } from './images'
 
 /** What may be uploaded by default: types recognised from their content. */
 const DEFAULT_ACCEPT = ['image/*', 'video/*', 'audio/*', 'application/pdf']
@@ -36,10 +37,20 @@ export interface MediaItem {
   tags: string[]
   /** Where the subject is, from 0 to 1 across and down, for crops. */
   focal: { x: number, y: number } | null
+  /**
+   * What shows while an image loads: its dominant colour (`#rrggbb`) and a tiny blurred preview (a data URL).
+   * `{}` for an image that isn't opaque, where they'd show through; null until it's measured.
+   */
+  placeholder: MediaPlaceholder | null
   private: boolean
   createdBy: string | null
   createdAt: string
   updatedAt: string
+}
+
+export interface MediaPlaceholder {
+  color?: string
+  blur?: string
 }
 
 /** A resumable upload in progress. */
@@ -171,6 +182,7 @@ export function createMediaLibrary(driver: AtelierDriver, storage: StorageDriver
     folder: r.folder as string,
     tags: (r.tags as string[]) ?? [],
     focal: (r.focal as { x: number, y: number } | null) ?? null,
+    placeholder: (r.placeholder as MediaPlaceholder | null) ?? null,
     private: Boolean(r.private),
     createdBy: (r._createdBy as string | null) ?? null,
     createdAt: r._createdAt as string,
@@ -223,6 +235,7 @@ export function createMediaLibrary(driver: AtelierDriver, storage: StorageDriver
           folder: input.folder ?? '',
           tags: [],
           focal: null,
+          placeholder: null,
           private: input.private ?? false,
           _createdBy: input.createdBy,
           _createdAt: now,
@@ -334,10 +347,18 @@ export function createMediaLibrary(driver: AtelierDriver, storage: StorageDriver
       return stale.length
     },
 
-    /** Records an image's width and height (measured after it's stored). */
-    async setDimensions(id: string, size: { width: number, height: number }): Promise<MediaItem | undefined> {
-      await db.update(media).set({ width: size.width, height: size.height }).where(mine(id))
+    /** Records an image's width, height and placeholder (measured after it's stored). */
+    async setMeasured(id: string, measured: { width?: number, height?: number, placeholder?: MediaPlaceholder }): Promise<MediaItem | undefined> {
+      await db.update(media).set(measured).where(mine(id))
       return this.get(id)
+    },
+
+    /** Images not measured yet (uploaded before placeholders were recorded), oldest first. */
+    async unmeasured(limit: number): Promise<MediaItem[]> {
+      const rows: Record<string, unknown>[] = await db.select().from(media)
+        .where(and(isNull(media.placeholder), inArray(media.mime, [...RESIZABLE_MIMES])))
+        .orderBy(asc(media._createdAt)).limit(limit)
+      return rows.map(toItem)
     },
 
     /** Items by id; missing ones are left out. */
@@ -398,7 +419,7 @@ export function createMediaLibrary(driver: AtelierDriver, storage: StorageDriver
           continue
         const filename = item.folder === folder ? item.filename.replace(/(\.[^.]*)?$/, ' copy$1') : item.filename
         const copy = await this.upload({ body: file.stream, filename, folder, private: item.private, createdBy })
-        const details = { title: item.title, alt: item.alt, caption: item.caption, credits: item.credits, tags: item.tags, focal: item.focal, width: item.width, height: item.height }
+        const details = { title: item.title, alt: item.alt, caption: item.caption, credits: item.credits, tags: item.tags, focal: item.focal, width: item.width, height: item.height, placeholder: item.placeholder }
         await db.update(media).set(details).where(eq(media._id, copy.id))
         copies.push({ ...copy, ...details })
       }

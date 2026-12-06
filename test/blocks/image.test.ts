@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { imageAttributes } from '../../packages/core/src/runtime/app/media'
+import { imageAttributes, placeholderStyle } from '../../packages/core/src/runtime/app/media'
 
 const photo = { id: 'm1', url: '/_atelier/media/m1/team.jpg', filename: 'team.jpg', mime: 'image/jpeg', width: 1600, height: 900, title: null, alt: { 'en': 'The team', 'et': 'Meeskond', '': 'Team' }, caption: null, credits: null, focal: null }
 const widths = [320, 640, 960, 1280, 1920, 2560]
@@ -13,6 +13,7 @@ describe('responsive image markup', () => {
         "sizes": "(min-width: 768px) 50vw, 100vw",
         "src": "/_atelier/media/m1/team.jpg?w=1280",
         "srcset": "/_atelier/media/m1/team.jpg?w=320 320w, /_atelier/media/m1/team.jpg?w=640 640w, /_atelier/media/m1/team.jpg?w=960 960w, /_atelier/media/m1/team.jpg?w=1280 1280w, /_atelier/media/m1/team.jpg?w=1920 1600w",
+        "style": undefined,
         "width": 1600,
       }
     `)
@@ -38,5 +39,24 @@ describe('responsive image markup', () => {
       '/cdn-cgi/image/width=900,height=900,fit=cover,gravity=0.80x0.25,format=auto/https://example.com/_atelier/media/m1/team.jpg 900w',
     ].join(', '))
     expect([attrs.width, attrs.height]).toEqual([900, 900])
+  })
+})
+
+describe('image placeholders', () => {
+  const blur = 'data:image/webp;base64,UklGRhYAAABXRUJQ'
+  const measured = { ...photo, focal: { x: 0.8, y: 0.25 }, placeholder: { color: '#3a5f7d', blur } }
+
+  it('shows the colour with the blurred preview at the focal point, or the colour alone, as configured', () => {
+    expect(imageAttributes(measured, {}, widths, undefined, 'blur').style).toBe(`background:#3a5f7d url("${blur}") 80% 25%/cover no-repeat`)
+    expect(imageAttributes(measured, {}, widths, undefined, 'color').style).toBe('background-color:#3a5f7d')
+    expect(imageAttributes(measured, {}, widths, undefined, false).style).toBeUndefined()
+    expect(imageAttributes(photo, {}, widths, undefined, 'blur').style).toBeUndefined() // not measured yet
+  })
+
+  it('shows nothing for an image that isn\'t opaque, and never anything but a colour and a WebP data URL', () => {
+    expect(placeholderStyle({ ...photo, placeholder: {} }, 'blur')).toBeUndefined()
+    expect(placeholderStyle({ ...photo, placeholder: { color: '#3a5f7d' } }, 'false' as never)).toBeUndefined() // NUXT_PUBLIC_ATELIER_MEDIA_PLACEHOLDER=false
+    expect(placeholderStyle({ ...photo, placeholder: { color: 'red;background:url(//evil)' } }, 'color')).toBeUndefined()
+    expect(placeholderStyle({ ...photo, placeholder: { color: '#3a5f7d', blur: 'https://evil.example/x.png' } }, 'blur')).toBe('background-color:#3a5f7d')
   })
 })

@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import sharp from 'sharp'
 import { describe, expect, it } from 'vitest'
-import { cropBox, imageSize, variantFile, variantKey } from '../../packages/core/src/runtime/server/media/images'
+import { cropBox, imageInfo, variantFile, variantKey } from '../../packages/core/src/runtime/server/media/images'
 import { createLocalDriver } from '../../packages/core/src/runtime/server/media/storage'
 
 /** A 400×200 PNG: blue on the left, red in the right quarter, where the subject is. */
@@ -13,7 +13,7 @@ const photo = () => sharp({ create: { width: 400, height: 200, channels: 3, back
   .composite([{ input: { create: { width: 100, height: 200, channels: 3, background: '#ff0000' } }, left: 300, top: 0 }])
   .png().toBuffer()
 
-const item = (key: string, focal: MediaItem['focal']): MediaItem => ({ id: key.split('/')[0]!, key, filename: 'photo.png', mime: 'image/png', size: 0, width: 400, height: 200, title: null, alt: null, caption: null, credits: null, folder: '', tags: [], focal, private: false, createdBy: null, createdAt: '', updatedAt: '' })
+const item = (key: string, focal: MediaItem['focal']): MediaItem => ({ id: key.split('/')[0]!, key, filename: 'photo.png', mime: 'image/png', size: 0, width: 400, height: 200, title: null, alt: null, caption: null, credits: null, folder: '', tags: [], focal, placeholder: null, private: false, createdBy: null, createdAt: '', updatedAt: '' })
 
 describe('image variants', () => {
   it('crops around the focal point, inside the image', () => {
@@ -27,7 +27,11 @@ describe('image variants', () => {
     const storage = createLocalDriver(mkdtempSync(join(tmpdir(), 'atelier-images-')))
     const original = item('img1/photo.png', { x: 0.9, y: 0.5 })
     await storage.put(original.key, new Response(await photo()).body!, { contentType: 'image/png' })
-    expect(await imageSize(storage, original)).toEqual({ width: 400, height: 200 })
+    const measured = (await imageInfo(storage, original))!
+    expect([measured.width, measured.height]).toEqual([400, 200])
+    expect(measured.placeholder.color).toMatch(/^#[01][0-9a-f][01][0-9a-f][ef][0-9a-f]$/) // mostly blue (sharp's dominant colour is binned)
+    expect(measured.placeholder.blur).toMatch(/^data:image\/webp;base64,/)
+    expect(measured.placeholder.blur!.length).toBeLessThan(600) // a few hundred bytes, inline in the page
 
     const variant = { width: 320, aspect: '1:1' as const, format: 'webp' as const }
     const file = (await variantFile(storage, original, variant))!
@@ -50,5 +54,15 @@ describe('image variants', () => {
     await storage.deletePrefix!('img1/')
     expect(await storage.head(original.key)).toBeUndefined()
     expect(await storage.head(variantKey(original, variant))).toBeUndefined()
+  })
+})
+
+describe('image placeholders', () => {
+  it('records none for an image that isn\'t opaque, where it would show through', async () => {
+    const storage = createLocalDriver(mkdtempSync(join(tmpdir(), 'atelier-images-')))
+    const logo = item('img9/logo.png', null)
+    const png = await sharp({ create: { width: 64, height: 64, channels: 4, background: { r: 255, g: 0, b: 0, alpha: 0.2 } } }).png().toBuffer()
+    await storage.put(logo.key, new Response(png).body!, { contentType: 'image/png' })
+    expect(await imageInfo(storage, logo)).toEqual({ width: 64, height: 64, placeholder: {} })
   })
 })
