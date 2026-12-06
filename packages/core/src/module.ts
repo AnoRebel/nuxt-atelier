@@ -49,7 +49,7 @@ const module: NuxtModule<ModuleOptions> = defineNuxtModule<ModuleOptions>({
       cache: { pages: resolved.cache.pages }, // NUXT_ATELIER_CACHE_PAGES
       demo: resolved.demo,
       revisions: { keep: resolved.revisions.keep, days: resolved.revisions.days },
-      backups: { every: resolved.backups.every, keep: resolved.backups.keep },
+      backups: { every: resolved.backups.every, keep: resolved.backups.keep, exclude: resolved.backups.exclude },
       webhooks: { allow: resolved.webhooks.allow }, // NUXT_ATELIER_WEBHOOKS_ALLOW
       migrations: { autoApply: resolved.migrations.autoApply }, // NUXT_ATELIER_MIGRATIONS_AUTO_APPLY
       storage: { driver: resolved.storage.driver, dir: resolved.storage.dir }, // NUXT_ATELIER_STORAGE_DIR

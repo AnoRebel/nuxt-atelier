@@ -11,6 +11,8 @@ import { applyProjectMigrations, generateMigration, loadProject, projectMigratio
 import { createJobQueue } from '../runtime/server/jobs'
 import { init } from './init'
 import { exportToFile, importFromFile } from './transfer'
+import type { ExportGroup } from '../runtime/server/backup'
+import { EXPORT_GROUPS, isExportGroup } from '../runtime/server/backup'
 import { createAdmin, randomPassword, resetPassword } from './users'
 
 const USAGE = `Usage: atelier <command> [options]
@@ -20,7 +22,8 @@ Commands:
   migrate generate         write a migration for schema changes to server/atelier/migrations/<dialect>/
   migrate apply            apply pending migrations to the database (--dry-run: rehearse them, keeping nothing)
   migrate status           list applied and pending migrations
-  export <file>            write all content to a portable archive (gzipped when <file> ends in .gz)
+  export <file>            write all content to a portable archive (gzipped when <file> ends in .gz; --exclude
+                           to leave out groups)
   import <file>            load an archive into an empty, migrated database (any engine)
   user create-admin        create an administrator (--email, --name; a password is generated unless --password-stdin)
   user reset-password      set a user's password and sign them out everywhere (--email; generated unless --password-stdin)
@@ -41,6 +44,8 @@ Options:
   --email, --name       for the user commands
   --password-stdin      read the password from standard input instead of generating one
   --status, --url       for the jobs commands
+  --exclude <group>     for export: leave out collaboration, forms, jobs, logs, media, revisions, settings or
+                        users (repeatable, or comma-separated)
 
 The database URL comes from NUXT_ATELIER_DATABASE_URL or the atelier.database.url option.`
 
@@ -58,6 +63,7 @@ async function main() {
       'password-stdin': { type: 'boolean' },
       'status': { type: 'string' },
       'url': { type: 'string' },
+      'exclude': { type: 'string', multiple: true },
       'help': { type: 'boolean', short: 'h' },
     },
   })
@@ -90,10 +96,14 @@ async function main() {
     }
   }
   if (group === 'export' || group === 'import') {
+    const exclude = (values.exclude ?? []).flatMap(e => e.split(',')).map(e => e.trim()).filter(Boolean)
+    const unknown = exclude.filter(e => !isExportGroup(e))
+    if (unknown.length)
+      throw new Error(`--exclude: ${unknown.join(', ')} isn't a group; expected ${Object.keys(EXPORT_GROUPS).join(', ')}`)
     const driver = await connect(project.databaseUrl, { loaders: allDrivers })
     try {
       const counts = group === 'export'
-        ? await exportToFile(driver, project.schema, resolve(command))
+        ? await exportToFile(driver, project.schema, resolve(command), exclude as ExportGroup[])
         : await importFromFile(driver, project.schema, resolve(command))
       const total = Object.values(counts).reduce((a, b) => a + b, 0)
       console.log(`${group === 'export' ? 'Exported' : 'Imported'} ${total} rows:\n${Object.entries(counts).map(([t, n]) => `  ${t}: ${n}`).join('\n')}`)

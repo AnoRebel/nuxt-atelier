@@ -2,7 +2,8 @@
 import type { Scheduled } from '../schedule'
 import type { Message } from '../webhooks'
 import { singleSite, useAtelierAudit, useAtelierDatabase, useAtelierEntries, useAtelierJobs, useAtelierMedia, useAtelierSchema, useAtelierServerConfig, useAtelierStorage, useAtelierWebhooks } from '../index'
-import { BACKUP_JOB, writeBackup } from '../backup'
+import type { ExportGroup } from '../backup'
+import { BACKUP_JOB, isExportGroup, writeBackup } from '../backup'
 import { defineJob } from '../jobs'
 import { defineMailJob } from '../mail'
 import { runScheduled, SCHEDULE_JOB } from '../schedule'
@@ -27,11 +28,11 @@ export default () => {
   }, { every: DAY })
 
   // backups: see `backups.every` and `backups.keep`; `{ manual: true }` is one an administrator asked for
-  const backups = (useAtelierServerConfig() as unknown as { backups: { every: number, keep: number } }).backups
+  const backups = (useAtelierServerConfig() as unknown as { backups: { every: number, keep: number, exclude: ExportGroup[] } }).backups
   defineJob<{ manual?: boolean }>(BACKUP_JOB, async ({ manual }) => {
     if (!backups.every && !manual)
       return // turned off since it was queued
-    const { name, counts } = await writeBackup(await useAtelierDatabase(), await useAtelierSchema(), await useAtelierStorage(), backups.keep)
+    const { name, counts } = await writeBackup(await useAtelierDatabase(), await useAtelierSchema(), await useAtelierStorage(), { keep: backups.keep, exclude: (backups.exclude ?? []).filter(isExportGroup) })
     logger.info(`Backup ${name}: ${Object.values(counts).reduce((a, b) => a + b, 0)} rows`)
   }, { every: backups.every * 3600_000 })
 

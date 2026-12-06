@@ -134,6 +134,10 @@ export const optionsSchema = v.strictObject({
   backups: v.optional(v.strictObject({
     every: int(0, 8760, 0, 'Hours between automatic backups: a gzipped export of the database (as `atelier export` writes) in the media storage, under `atelier-backups/`. `0` turns them off. They run as a background job, so on the jobs schedule.'),
     keep: int(1, 1000, 7, 'Backups kept: older ones are deleted after each new one. Needs a storage driver that can list files (the built-in ones can).'),
+    exclude: v.optional(v.pipe(
+      v.array(v.picklist(['collaboration', 'forms', 'jobs', 'logs', 'media', 'revisions', 'settings', 'users'], 'accepted: "collaboration", "forms", "jobs", "logs", "media", "revisions", "settings", "users"')),
+      v.description('What backups leave out: `collaboration` (comments, notifications, locks), `forms` (submissions), `jobs` (the queue), `logs` (the audit log, webhook deliveries), `media` (media details; the files are in the storage either way), `revisions` (history), `settings` (settings, webhooks) or `users` (users, passkeys, API tokens, roles). Content is always in.'),
+    ), []),
   }), {}),
   collaboration: v.optional(v.strictObject({
     lockTimeout: int(15, 3600, 60, 'Seconds an edit lock lasts without being renewed: the admin renews it every 20 seconds while its holder has the entry open, so a closed browser frees it after this.'),

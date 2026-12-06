@@ -30,7 +30,7 @@ it('writes gzipped exports to storage, keeps the newest, and one restores with t
 
   const names: string[] = []
   for (let i = 0; i < 3; i++) {
-    names.push((await writeBackup(source, schema, storage, 2)).name)
+    names.push((await writeBackup(source, schema, storage, { keep: 2 })).name)
     await new Promise(resolve => setTimeout(resolve, 5)) // names are to the millisecond
   }
   expect((await listBackups(storage))!.map(b => b.name)).toEqual([names[2], names[1]]) // newest first, oldest deleted
@@ -43,4 +43,16 @@ it('writes gzipped exports to storage, keeps the newest, and one restores with t
   expect((await createEntryStore(target, schema).list('notes', {})).items.map(e => e.data.title)).toEqual(['Kept'])
   await source.close()
   await target.close()
+})
+
+it('leaves out the groups a backup excludes, never content', async () => {
+  const source = await database('excluded.sqlite')
+  const storage = createLocalDriver(join(dir, 'excluded'))
+  await createEntryStore(source, schema).save('notes', { data: { title: 'Kept' } })
+  const { counts } = await writeBackup(source, schema, storage, { keep: 1, exclude: ['users', 'logs', 'revisions'] })
+  expect(Object.keys(counts)).toContain('atelier_c_notes')
+  expect(Object.keys(counts)).toContain('atelier_media')
+  for (const table of ['atelier_users', 'atelier_passkeys', 'atelier_tokens', 'atelier_audit', 'atelier_revisions', 'atelier_sessions'])
+    expect(Object.keys(counts)).not.toContain(table)
+  await source.close()
 })

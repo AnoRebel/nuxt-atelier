@@ -140,4 +140,13 @@ describe('atelier export / import commands', () => {
     expect((await atelier(to, 'import', file)).stdout).toContain('atelier_c_notes: 1')
     expect(readFileSync(file, 'utf8')).toContain('"title":"Moved"')
   })
+
+  it('leaves out the groups given to --exclude, and names an unknown one', async () => {
+    const from = `file:${join(dir, 'cli-a.sqlite')}`
+    const file = join(dir, 'cli-excluded.ndjson')
+    const { stdout } = await atelier(from, 'export', file, '--exclude', 'users,logs', '--exclude', 'revisions')
+    expect(stdout).toContain('atelier_c_notes: 1')
+    expect(stdout).not.toMatch(/atelier_(users|audit|revisions):/)
+    await expect(atelier(from, 'export', file, '--exclude', 'content')).rejects.toThrow(/--exclude: content isn't a group/)
+  })
 })

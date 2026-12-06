@@ -17,15 +17,15 @@ import { pipeline } from 'node:stream/promises'
 import { createGunzip, createGzip } from 'node:zlib'
 import { sql } from 'drizzle-orm'
 import { withTransaction } from '../runtime/server/db/store'
-import type { ArchiveHeader } from '../runtime/server/backup'
+import type { ArchiveHeader, ExportGroup } from '../runtime/server/backup'
 import { ARCHIVE_FORMAT, ARCHIVE_VERSION, contentTables, exportContent, PAGE } from '../runtime/server/backup'
 
 type Header = Partial<ArchiveHeader>
 
 /** Writes every content row to `out` as NDJSON. Returns the row count per table. */
-function exportTo(driver: AtelierDriver, schema: ContentSchema, out: Writable): Promise<Record<string, number>> {
+function exportTo(driver: AtelierDriver, schema: ContentSchema, out: Writable, exclude: readonly ExportGroup[]): Promise<Record<string, number>> {
   return exportContent(driver, schema, line => new Promise<void>((resolve, reject) =>
-    out.write(line, error => error ? reject(error) : resolve())))
+    out.write(line, error => error ? reject(error) : resolve())), exclude)
 }
 
 /**
@@ -77,17 +77,17 @@ export async function importContent(driver: AtelierDriver, schema: ContentSchema
 
 const gzipped = (file: string) => file.endsWith('.gz')
 
-/** Exports to a file (gzipped for a .gz name). */
-export async function exportToFile(driver: AtelierDriver, schema: ContentSchema, file: string) {
+/** Exports to a file (gzipped for a .gz name), without the groups in `exclude`. */
+export async function exportToFile(driver: AtelierDriver, schema: ContentSchema, file: string, exclude: readonly ExportGroup[] = []) {
   const out = createWriteStream(file)
   if (!gzipped(file)) {
-    const counts = await exportTo(driver, schema, out)
+    const counts = await exportTo(driver, schema, out, exclude)
     await new Promise(resolve => out.end(resolve))
     return counts
   }
   const gzip = createGzip()
   const done = pipeline(gzip, out)
-  const counts = await exportTo(driver, schema, gzip)
+  const counts = await exportTo(driver, schema, gzip, exclude)
   gzip.end()
   await done
   return counts
