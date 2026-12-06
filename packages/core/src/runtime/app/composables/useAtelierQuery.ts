@@ -23,9 +23,13 @@ export type AtelierFetchOptions<T, D = undefined> = Omit<UseFetchOptions<T, T, K
  * go to `useFetch`, e.g. `{ lazy: true }` to render before the data is there (`status` is `pending` until).
  */
 export function useAtelierQuery<N extends CollectionName, Q extends CollectionQuery<N> = CollectionQuery<N>, D = undefined>(name: N, query?: MaybeRefOrGetter<Q>, fetchOptions?: AtelierFetchOptions<TypedEntryList<N, Q extends { depth: number } ? true : false>, D>): Fetched<TypedEntryList<N, Q extends { depth: number } ? true : false>, D> {
+  const params = computed(() => toSearchParams(toValue(query)))
   return useFetch(`/api/_atelier/collections/${name}`, {
+    // keyed by the request: useFetch's own key is its call site, which differs between the package's server
+    // and client builds, so the client would never find the server's data. Calls asking the same share it.
+    key: () => `atelier:query:${name}:${new URLSearchParams(params.value)}`,
     ...fetchOptions as object,
-    query: computed(() => toSearchParams(toValue(query))),
+    query: params,
   }) as never
 }
 
@@ -35,12 +39,14 @@ export function useAtelierQuery<N extends CollectionName, Q extends CollectionQu
  */
 export function useAtelierEntry<N extends CollectionName, Dp extends number | undefined = undefined, D = undefined>(name: N, id: MaybeRefOrGetter<string>, options?: { depth?: Dp, locale?: MaybeRefOrGetter<string | undefined> } & AtelierFetchOptions<TypedEntry<N, Dp extends number ? true : false>, D>): Fetched<TypedEntry<N, Dp extends number ? true : false>, D> {
   const { depth, locale, ...fetchOptions } = options ?? {}
+  const params = computed(() => ({
+    ...depth === undefined ? {} : { depth: String(depth) },
+    ...toValue(locale) === undefined ? {} : { locale: toValue(locale)! },
+  }))
   return useFetch(() => `/api/_atelier/collections/${name}/${encodeURIComponent(toValue(id))}`, {
+    key: () => `atelier:entry:${name}:${toValue(id)}:${new URLSearchParams(params.value)}`, // see useAtelierQuery
     ...fetchOptions as object,
-    query: computed(() => ({
-      ...depth === undefined ? {} : { depth: String(depth) },
-      ...toValue(locale) === undefined ? {} : { locale: toValue(locale) },
-    })),
+    query: params,
   }) as never
 }
 

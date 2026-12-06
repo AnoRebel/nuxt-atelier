@@ -182,6 +182,18 @@ describe('site routing', async () => {
     release()
     await browser.locator('.lazy-projects[data-status="success"] .lazy-project', { hasText: 'Lantern' }).waitFor()
     await browser.close()
+
+    // loaded directly: the server's data hydrates under a key both builds agree on, with no second request
+    const direct = await createPage()
+    const asked: string[] = []
+    direct.on('request', request => void (request.url().includes('/api/_atelier/collections/projects') && asked.push(request.url())))
+    const hydrationWarnings: string[] = []
+    direct.on('console', message => void (/hydration/i.test(message.text()) && hydrationWarnings.push(message.text())))
+    await direct.goto(url('/lazy-projects'), { waitUntil: 'networkidle' })
+    expect(await direct.evaluate(() => Object.keys((document.querySelector('#__nuxt') as unknown as { __vue_app__: { $nuxt: { payload: { data: object } } } }).__vue_app__.$nuxt.payload.data))).toContain('atelier:query:projects:fields=name')
+    expect(await direct.locator('.lazy-projects[data-status="success"] .lazy-project', { hasText: 'Lantern' }).count()).toBe(1)
+    expect([asked, hydrationWarnings]).toEqual([[], []])
+    await direct.close()
     await api(`/api/_atelier/collections/projects/${project.body.id}`, 'DELETE')
   })
 
