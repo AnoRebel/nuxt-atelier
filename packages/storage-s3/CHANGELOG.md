@@ -1,5 +1,12 @@
 # @nuxt-atelier/storage-s3
 
+## 0.1.7
+
+### Patch Changes
+
+- Updated dependencies [677524e]
+  - nuxt-atelier@0.3.2
+
 ## 0.1.6
 
 ### Patch Changes

@@ -1,5 +1,11 @@
 # nuxt-atelier
 
+## 0.3.2
+
+### Patch Changes
+
+- 677524e: `#atelier/server` exports the `Redirect` type, and the routing docs show how server code manages redirects through `useAtelierEntries(site).redirects`.
+
 ## 0.3.1
 
 ### Patch Changes
