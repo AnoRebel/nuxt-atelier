@@ -2,7 +2,7 @@
 // fit in memory. The local driver writes under a directory (`.data/uploads` by default) that the app serves
 // itself; nothing is linked into `public/`.
 import { createReadStream } from 'node:fs'
-import { mkdir, open, rename, rm, rmdir, stat } from 'node:fs/promises'
+import { mkdir, open, readdir, rename, rm, rmdir, stat } from 'node:fs/promises'
 import { dirname, resolve, sep } from 'node:path'
 import { Readable } from 'node:stream'
 
@@ -32,6 +32,8 @@ export interface StorageDriver {
   delete: (key: string) => Promise<void>
   /** Removes every file whose key starts with `prefix` (an item's folder: its original and variants). */
   deletePrefix?: (prefix: string) => Promise<void>
+  /** Every file whose key starts with `prefix`, a folder like `atelier-backups/`. Scheduled backups need it to delete old ones. */
+  list?: (prefix: string) => Promise<{ key: string, size: number }[]>
 }
 
 /** The most an open-ended range (`bytes=a-`) is answered with. */
@@ -111,6 +113,13 @@ export function createLocalDriver(dir: string): StorageDriver {
     },
     async deletePrefix(prefix) {
       await rm(path(prefix.replace(/\/$/, '')), { recursive: true, force: true })
+    },
+    async list(prefix) {
+      const folder = prefix.endsWith('/') ? prefix : dirname(prefix) === '.' ? '' : `${dirname(prefix)}/`
+      const names = await readdir(folder ? path(folder) : root, { recursive: true }).catch(() => [] as string[])
+      const keys = names.map(n => folder + n.split(sep).join('/')).filter(k => k.startsWith(prefix) && !k.endsWith('.part'))
+      const files = await Promise.all(keys.map(async key => ({ key, info: await stat(path(key)).catch(() => undefined) })))
+      return files.filter(f => f.info?.isFile()).map(f => ({ key: f.key, size: f.info!.size }))
     },
   }
 }

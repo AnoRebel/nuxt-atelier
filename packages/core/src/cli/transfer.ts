@@ -5,9 +5,8 @@
 // not by raw driver values, so a SQLite export imports into Postgres or MySQL unchanged. Both directions
 // stream in pages, so memory doesn't grow with the size of the content.
 //
-// Exported: entries of every collection, singletons, relations, revisions, routes and users (media
-// metadata and other system tables join as their sections add them). Not exported: the migrations
-// table, sessions (a restore signs everyone out) and rate-limit counters.
+// Exported: every table but sessions (a restore signs everyone out) and rate-limit counters; see
+// runtime/server/backup.ts, which scheduled backups share.
 import type { Readable, Writable } from 'node:stream'
 import type { AtelierDriver } from '../runtime/server/db/driver'
 import type { Db } from '../runtime/server/db/entries'
@@ -16,53 +15,17 @@ import { createReadStream, createWriteStream } from 'node:fs'
 import { createInterface } from 'node:readline'
 import { pipeline } from 'node:stream/promises'
 import { createGunzip, createGzip } from 'node:zlib'
-import { getTableColumns, sql } from 'drizzle-orm'
+import { sql } from 'drizzle-orm'
 import { withTransaction } from '../runtime/server/db/store'
-import { buildTables } from '../runtime/server/db/tables'
+import type { ArchiveHeader } from '../runtime/server/backup'
+import { ARCHIVE_FORMAT, ARCHIVE_VERSION, contentTables, exportContent, PAGE } from '../runtime/server/backup'
 
-const ARCHIVE_FORMAT = 'nuxt-atelier-export'
-const ARCHIVE_VERSION = 1
-const PAGE = 500
-
-interface Header {
-  format: typeof ARCHIVE_FORMAT
-  version: number
-  exportedAt: string
-  dialect: string
-  tables: string[]
-}
-
-/** The tables to transfer, in a fixed order: system tables, then one per collection. */
-function contentTables(driver: AtelierDriver, schema: ContentSchema): [string, Db][] {
-  const tables = buildTables(driver.dialect, schema)
-  return Object.entries(tables).filter(([name]) => name !== 'atelier_sessions' && name !== 'atelier_rate_limits').toSorted(([a], [b]) => a.localeCompare(b))
-}
+type Header = Partial<ArchiveHeader>
 
 /** Writes every content row to `out` as NDJSON. Returns the row count per table. */
-async function exportContent(driver: AtelierDriver, schema: ContentSchema, out: Writable): Promise<Record<string, number>> {
-  const db = driver.db as Db
-  const tables = contentTables(driver, schema)
-  const write = (line: unknown) => new Promise<void>((resolve, reject) =>
-    out.write(`${JSON.stringify(line)}\n`, error => error ? reject(error) : resolve()))
-  const header: Header = { format: ARCHIVE_FORMAT, version: ARCHIVE_VERSION, exportedAt: new Date().toISOString(), dialect: driver.dialect, tables: tables.map(([name]) => name) }
-  await write(header)
-
-  const counts: Record<string, number> = {}
-  for (const [name, table] of tables) {
-    // a stable order over every column, so pages never skip or repeat a row
-    // ponytail: offset paging is O(n²) on huge tables; switch to keyset paging if exports get slow
-    const order = Object.values(getTableColumns(table))
-    counts[name] = 0
-    for (let offset = 0; ; offset += PAGE) {
-      const rows: Record<string, unknown>[] = await db.select().from(table).orderBy(...order).limit(PAGE).offset(offset)
-      for (const row of rows)
-        await write({ table: name, row })
-      counts[name] += rows.length
-      if (rows.length < PAGE)
-        break
-    }
-  }
-  return counts
+function exportTo(driver: AtelierDriver, schema: ContentSchema, out: Writable): Promise<Record<string, number>> {
+  return exportContent(driver, schema, line => new Promise<void>((resolve, reject) =>
+    out.write(line, error => error ? reject(error) : resolve())))
 }
 
 /**
@@ -74,7 +37,7 @@ export async function importContent(driver: AtelierDriver, schema: ContentSchema
   const lines = createInterface({ input, crlfDelay: Infinity })[Symbol.asyncIterator]()
 
   const first = await lines.next()
-  const header = first.done ? undefined : JSON.parse(first.value) as Partial<Header>
+  const header = first.done ? undefined : JSON.parse(first.value) as Header
   if (header?.format !== ARCHIVE_FORMAT)
     throw new Error('[nuxt-atelier] Not a Nuxt Atelier export: the first line has no export header')
   if (header.version !== ARCHIVE_VERSION)
@@ -118,13 +81,13 @@ const gzipped = (file: string) => file.endsWith('.gz')
 export async function exportToFile(driver: AtelierDriver, schema: ContentSchema, file: string) {
   const out = createWriteStream(file)
   if (!gzipped(file)) {
-    const counts = await exportContent(driver, schema, out)
+    const counts = await exportTo(driver, schema, out)
     await new Promise(resolve => out.end(resolve))
     return counts
   }
   const gzip = createGzip()
   const done = pipeline(gzip, out)
-  const counts = await exportContent(driver, schema, gzip)
+  const counts = await exportTo(driver, schema, gzip)
   gzip.end()
   await done
   return counts

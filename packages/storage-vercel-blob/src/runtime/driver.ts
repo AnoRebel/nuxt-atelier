@@ -48,6 +48,16 @@ export function createVercelBlobDriver(options: VercelBlobOptions, sdk: BlobSdk 
     async delete(key) {
       await del(key, { token })
     },
+    async list(prefix) {
+      const files: { key: string, size: number }[] = []
+      let cursor: string | undefined
+      do {
+        const page = await sdk.list({ prefix, token, cursor })
+        files.push(...page.blobs.map(b => ({ key: b.pathname, size: b.size })))
+        cursor = page.hasMore ? page.cursor : undefined
+      } while (cursor)
+      return files
+    },
     async deletePrefix(prefix) {
       let cursor: string | undefined
       do {

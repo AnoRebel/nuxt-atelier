@@ -65,6 +65,11 @@ describe.skipIf(!url)('S3 storage driver', () => {
       await driver.put(key, stream(bytes(100)), { contentType: 'image/png' })
     const other = `${crypto.randomUUID()}/keep.png`
     await driver.put(other, stream(bytes(10)), { contentType: 'image/png' })
+    expect((await driver.list!(`${id}/`)).toSorted((a, b) => a.key.localeCompare(b.key))).toEqual([
+      { key: `${id}/photo.png`, size: 100 },
+      { key: `${id}/variants/w320.webp`, size: 100 },
+      { key: `${id}/variants/w640-1x1.webp`, size: 100 },
+    ])
     await driver.deletePrefix!(`${id}/`)
     expect(await driver.head(`${id}/photo.png`)).toBeUndefined()
     expect(await driver.head(`${id}/variants/w640-1x1.webp`)).toBeUndefined()

@@ -49,6 +49,7 @@ const module: NuxtModule<ModuleOptions> = defineNuxtModule<ModuleOptions>({
       cache: { pages: resolved.cache.pages }, // NUXT_ATELIER_CACHE_PAGES
       demo: resolved.demo,
       revisions: { keep: resolved.revisions.keep, days: resolved.revisions.days },
+      backups: { every: resolved.backups.every, keep: resolved.backups.keep },
       webhooks: { allow: resolved.webhooks.allow }, // NUXT_ATELIER_WEBHOOKS_ALLOW
       migrations: { autoApply: resolved.migrations.autoApply }, // NUXT_ATELIER_MIGRATIONS_AUTO_APPLY
       storage: { driver: resolved.storage.driver, dir: resolved.storage.dir }, // NUXT_ATELIER_STORAGE_DIR
@@ -284,6 +285,8 @@ const module: NuxtModule<ModuleOptions> = defineNuxtModule<ModuleOptions>({
     addServerHandler({ route: '/_atelier/media/**', handler: resolve('./runtime/server/api/media-files') })
     addServerHandler({ route: '/api/_atelier/webhooks/**', handler: resolve('./runtime/server/api/webhooks') })
     addServerHandler({ route: '/api/_atelier/jobs/**', handler: resolve('./runtime/server/api/jobs') })
+    addServerHandler({ route: '/api/_atelier/backups', handler: resolve('./runtime/server/api/backups') })
+    addServerHandler({ route: '/api/_atelier/backups/**', handler: resolve('./runtime/server/api/backups') })
     // sharp is optional: without it installed, a build that bundles every import (Workers) can't resolve it
     nuxt.hook('nitro:config', async (config) => {
       const nitro = config as unknown as { alias?: Record<string, string> } // the fallback config type doesn't declare it

@@ -16,6 +16,7 @@ export type AuditAction
     | 'redirect.created' | 'redirect.updated' | 'redirect.deleted'
     | 'hook.failed'
     | 'webhook.created' | 'webhook.updated' | 'webhook.deleted'
+    | 'backup.requested' | 'backup.downloaded'
 
 export interface AuditInput {
   action: AuditAction

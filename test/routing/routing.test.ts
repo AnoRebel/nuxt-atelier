@@ -395,6 +395,23 @@ describe('site routing', async () => {
     expect((await fetch('/api/_atelier/jobs')).status).toBe(401) // the job list is for administrators
   })
 
+  it('backs up on request, lists the backups and downloads one, for administrators only', async () => {
+    expect((await fetch('/api/_atelier/backups')).status).toBe(401)
+    const { status, body } = await api('/api/_atelier/backups', 'POST')
+    expect([status, typeof body.job]).toEqual([200, 'string'])
+    // the scheduler (every 2 s here) runs it
+    await expect.poll(async () => (await api('/api/_atelier/backups')).body.length, { timeout: 15_000, interval: 250 }).toBe(1)
+    const [backup] = (await api('/api/_atelier/backups')).body as { name: string, size: number }[]
+    expect(backup!.name).toMatch(/^atelier-[\dT-]+Z\.ndjson\.gz$/)
+    const download = await fetch(`/api/_atelier/backups/${backup!.name}`, { headers: { cookie } })
+    expect([download.status, download.headers.get('content-disposition')]).toEqual([200, `attachment; filename="${backup!.name}"`])
+    const text = await new Response(download.body!.pipeThrough(new DecompressionStream('gzip'))).text()
+    expect(JSON.parse(text.split('\n')[0]!)).toMatchObject({ format: 'nuxt-atelier-export', version: 1 })
+    expect(text).toContain('"table":"atelier_users"')
+    expect((await fetch('/api/_atelier/backups/..%2Fdb.sqlite', { headers: { cookie } })).status).toBe(404)
+    expect((await fetch(`/api/_atelier/backups/${backup!.name}`)).status).toBe(401)
+  })
+
   it('schedules publishing through the API, and the scheduler publishes on time', async () => {
     const { body: post } = await api('/api/_atelier/collections/posts', 'POST', { data: { title: 'Timed', slug: 'timed' } })
     const schedule = `/api/_atelier/collections/posts/${post.id}/schedule`

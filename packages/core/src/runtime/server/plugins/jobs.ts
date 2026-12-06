@@ -1,11 +1,13 @@
 // Nuxt Atelier's own background jobs.
 import type { Scheduled } from '../schedule'
 import type { Message } from '../webhooks'
-import { singleSite, useAtelierAudit, useAtelierEntries, useAtelierJobs, useAtelierMedia, useAtelierServerConfig, useAtelierWebhooks } from '../index'
+import { singleSite, useAtelierAudit, useAtelierDatabase, useAtelierEntries, useAtelierJobs, useAtelierMedia, useAtelierSchema, useAtelierServerConfig, useAtelierStorage, useAtelierWebhooks } from '../index'
+import { BACKUP_JOB, writeBackup } from '../backup'
 import { defineJob } from '../jobs'
 import { defineMailJob } from '../mail'
 import { runScheduled, SCHEDULE_JOB } from '../schedule'
 import { runDelivery, WEBHOOK_JOB } from '../webhook-jobs'
+import { logger } from '../logger'
 
 const DAY = 24 * 3600_000
 
@@ -23,6 +25,15 @@ export default () => {
     await (await useAtelierMedia(singleSite)).discardUploadsBefore( // uploads in progress aren't per site
       new Date(Date.now() - DAY)) // resumable uploads left for a day
   }, { every: DAY })
+
+  // backups: see `backups.every` and `backups.keep`; `{ manual: true }` is one an administrator asked for
+  const backups = (useAtelierServerConfig() as unknown as { backups: { every: number, keep: number } }).backups
+  defineJob<{ manual?: boolean }>(BACKUP_JOB, async ({ manual }) => {
+    if (!backups.every && !manual)
+      return // turned off since it was queued
+    const { name, counts } = await writeBackup(await useAtelierDatabase(), await useAtelierSchema(), await useAtelierStorage(), backups.keep)
+    logger.info(`Backup ${name}: ${Object.values(counts).reduce((a, b) => a + b, 0)} rows`)
+  }, { every: backups.every * 3600_000 })
 
   // webhook deliveries, retried with the queue's backoff
   defineJob<{ webhookId: string, message: Message }>(WEBHOOK_JOB, (payload, job) => runDelivery(payload, job.attempts))

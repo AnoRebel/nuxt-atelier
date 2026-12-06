@@ -131,6 +131,10 @@ export const optionsSchema = v.strictObject({
     keep: int(1, 100_000, 50, 'Revisions each entry keeps at least: its newest ones. Older ones are deleted once they\'re also older than `revisions.days`, except, in versioned types, those that were published. Checked daily, as a background job.'),
     days: int(0, 36_500, 30, 'Days every revision is kept, however many there are.'),
   }), {}),
+  backups: v.optional(v.strictObject({
+    every: int(0, 8760, 0, 'Hours between automatic backups: a gzipped export of the database (as `atelier export` writes) in the media storage, under `atelier-backups/`. `0` turns them off. They run as a background job, so on the jobs schedule.'),
+    keep: int(1, 1000, 7, 'Backups kept: older ones are deleted after each new one. Needs a storage driver that can list files (the built-in ones can).'),
+  }), {}),
   collaboration: v.optional(v.strictObject({
     lockTimeout: int(15, 3600, 60, 'Seconds an edit lock lasts without being renewed: the admin renews it every 20 seconds while its holder has the entry open, so a closed browser frees it after this.'),
     idleTimeout: int(60, 86_400, 900, 'Seconds without any typing or clicking after which the admin stops renewing a lock, so someone who walked away doesn\'t keep others out.'),

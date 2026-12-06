@@ -124,6 +124,8 @@ export default {
   'home.action.webhook.created': 'Webhook added',
   'home.action.webhook.updated': 'Webhook changed',
   'home.action.webhook.deleted': 'Webhook removed',
+  'home.action.backup.requested': 'Backup started',
+  'home.action.backup.downloaded': 'Backup downloaded',
   // entries
   'status.draft': 'Draft',
   'status.published': 'Published',

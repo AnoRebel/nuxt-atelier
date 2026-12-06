@@ -39,7 +39,7 @@ const sdk = {
   },
   async list({ prefix }: { prefix: string }) {
     const keys = [...blobs.keys()].filter(key => key.startsWith(prefix))
-    return { blobs: keys.map(key => ({ url: `https://store.private.blob.vercel-storage.com/${key}`, pathname: key })), hasMore: false }
+    return { blobs: keys.map(key => ({ url: `https://store.private.blob.vercel-storage.com/${key}`, pathname: key, size: blobs.get(key)!.bytes.length })), hasMore: false }
   },
 } as unknown as BlobSdk
 
@@ -73,5 +73,7 @@ describe('Vercel Blob storage driver', () => {
       await driver.put(key, new Response('x').body!, { contentType: 'image/png' })
     await driver.deletePrefix!('id1/')
     expect([...blobs.keys()]).toEqual(['id2/keep.png'])
+    await driver.put('id2/more.png', new Response('xyz').body!, { contentType: 'image/png' })
+    expect(await driver.list!('id2/')).toEqual([{ key: 'id2/keep.png', size: 1 }, { key: 'id2/more.png', size: 3 }])
   })
 })
