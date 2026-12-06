@@ -10,7 +10,7 @@ import { useAtelierAdmin } from '../composables/useAtelierAdmin'
 import { useAtelierAdminSchema } from '../composables/useAtelierAdminSchema'
 import { titleField, useAtelierCollection } from '../composables/useAtelierCollection'
 import { humanize } from '../composables/useAtelierNavigation'
-import { Badge as CnBadge, Button as CnButton, Checkbox as CnCheckbox, Input as CnInput, Menu as CnMenu, Modal as CnModal, SegmentedControl as CnSegmentedControl, Select as CnSelect, Skeleton as CnSkeleton } from '@crystal-neuo/vue'
+import { Badge as CnBadge, Button as CnButton, Checkbox as CnCheckbox, Input as CnInput, Menu as CnMenu, Modal as CnModal, SegmentedControl as CnSegmentedControl, Select as CnSelect, Skeleton as CnSkeleton, SkeletonGroup as CnSkeletonGroup } from '@crystal-neuo/vue'
 import { useAdminToast } from '../toast'
 import Icon from './Icon'
 import NotFound from './NotFound.vue'
@@ -226,18 +226,19 @@ const bulk = computed(() => [
       </div>
     </form>
     <template v-else>
-      <div
+      <CnSkeletonGroup
         v-if="grid && list.loading.value"
-        class="app-entry-grid"
-        aria-busy="true"
+        :label="t('common.loading')"
       >
-        <CnSkeleton
-          v-for="i in 6"
-          :key="i"
-          variant="block"
-          class="app-entry-card__skeleton"
-        />
-      </div>
+        <div class="app-entry-grid">
+          <CnSkeleton
+            v-for="i in 6"
+            :key="i"
+            variant="block"
+            class="app-entry-card__skeleton"
+          />
+        </div>
+      </CnSkeletonGroup>
       <div
         v-else-if="grid && !list.entries.value.length"
         class="app-empty"
@@ -365,16 +366,15 @@ const bulk = computed(() => [
           <tbody>
             <tr v-if="list.loading.value">
               <td :colspan="state.columns.length + 3">
-                <div
-                  class="app-stack"
-                  aria-busy="true"
-                >
-                  <CnSkeleton
-                    v-for="i in 5"
-                    :key="i"
-                    variant="block"
-                  />
-                </div>
+                <CnSkeletonGroup :label="t('common.loading')">
+                  <div class="app-stack">
+                    <CnSkeleton
+                      v-for="i in 5"
+                      :key="i"
+                      variant="block"
+                    />
+                  </div>
+                </CnSkeletonGroup>
               </td>
             </tr>
             <tr v-else-if="!list.entries.value.length">
