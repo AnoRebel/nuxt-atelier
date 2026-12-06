@@ -71,6 +71,7 @@ const module: NuxtModule<ModuleOptions> = defineNuxtModule<ModuleOptions>({
       admin: { base: resolved.admin.base, passkeys: resolved.auth.passkeys },
       // the admin's lock renewal and real-time connection (`realtime` false when WebSocket isn't served)
       collaboration: { idleTimeout: resolved.collaboration.idleTimeout, realtime: resolved.collaboration.realtime !== false },
+      navigation: { reuse: resolved.navigation.reuse, prefetch: resolved.navigation.prefetch }, // NUXT_PUBLIC_ATELIER_NAVIGATION_REUSE
       i18n: null as unknown, // the site's i18n module, set once every module is set up (below)
       ...config.public.atelier as object | undefined,
     }
@@ -105,6 +106,7 @@ const module: NuxtModule<ModuleOptions> = defineNuxtModule<ModuleOptions>({
     addComponentsDir({ path: resolve('./runtime/app/components'), prefix: 'Atelier' })
     // the visual editor's bridge, loaded only in an edit session
     addPlugin({ src: resolve('./runtime/app/plugins/editor.client'), mode: 'client' })
+    addPlugin({ src: resolve('./runtime/app/plugins/prefetch.client'), mode: 'client' })
     // the catch-all serving routable entries: ranked below every page of the app, so the app's own pages win.
     // Only in apps that route: Nuxt turns its router on when this hook adds a page, and an app with just an
     // app.vue (no <NuxtPage>) would then 404 everywhere. Those apps render entries themselves.

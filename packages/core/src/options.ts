@@ -177,6 +177,10 @@ export const optionsSchema = v.strictObject({
       v.description('Sites allowed to show the demo\'s admin in a frame (your docs), besides the site itself.'),
     ), []),
   }), {}),
+  navigation: v.optional(v.strictObject({
+    reuse: int(0, 3600, 60, 'Seconds the browser reuses an entry it loaded for a page (going back or forward to it, following a link to it again) instead of asking the server. Drafts and previews are always asked for. `0` always asks.'),
+    prefetch: v.optional(v.pipe(v.boolean('expected true or false'), v.description('Load a linked page\'s entry when its `<NuxtLink>` prefetches (as the link comes into view, or on hover or touch with NuxtLink\'s `prefetchOn`), so following it doesn\'t wait for the server. Kept for `navigation.reuse` seconds, so it needs that above 0.')), false),
+  }), {}),
   cache: v.optional(v.strictObject({
     pages: int(0, 86_400, 0, 'Seconds a rendered page is kept in memory and served to visitors again (0: not at all). Only anonymous GET requests are cached, never signed-in, preview or draft ones, and any content change clears it. Override at runtime with `NUXT_ATELIER_CACHE_PAGES`.'),
   }), {}),

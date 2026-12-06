@@ -47,17 +47,21 @@ export function useAtelierRouteEntry<N extends CollectionName = CollectionName>(
       answers.delete(routeKey(query)) // once: a refresh asks again
       return Promise.reject(answered.error)
     }
-    return fetch<AtelierRoute<N>>('/api/_atelier/routes', { query })
+    return fetch<AtelierRoute<N>>('/api/_atelier/routes', { query }).then((data) => {
+      rememberRoute(nuxtApp, routeKey(query), data, query)
+      return data
+    })
   }, {
     // the layout middleware's answer for this navigation, by the page and a layout reading the entry alike;
-    // hydrating, the server's. A refresh asks again.
+    // hydrating, the server's; else one the browser got moments ago. A refresh asks again.
     getCachedData: (key, app, context) => {
       if (app.isHydrating)
         return app.payload.data[key]
       if (context.cause === 'refresh:manual' || context.cause === 'refresh:hook')
         return undefined
+      // a page seen moments ago (back, forward, a link followed again) or prefetched: see `navigation`
       const answered = routeAnswers(app).get(key)
-      return answered && 'data' in answered ? answered.data : app.static.data[key]
+      return answered && 'data' in answered ? answered.data : recentRoute(app, key) ?? app.static.data[key]
     },
   }) as AsyncData<AtelierRoute<N> | undefined, NuxtError<unknown> | undefined>
 }
@@ -79,4 +83,29 @@ export const routeKey = (query: Record<string, string>): string => `atelier:rout
 export function routeAnswers(nuxtApp: NuxtApp): Map<string, { data: AtelierRoute } | { error: unknown }> {
   const app = nuxtApp as NuxtApp & { _atelierRoutes?: Map<string, { data: AtelierRoute } | { error: unknown }> }
   return app._atelierRoutes ??= new Map()
+}
+
+/** Route answers the browser keeps for `navigation.reuse` seconds, by key, newest last. */
+const MAX_RECENT = 50
+function recent(app: NuxtApp): Map<string, { data: AtelierRoute, at: number }> {
+  const owner = app as NuxtApp & { _atelierRecent?: Map<string, { data: AtelierRoute, at: number }> }
+  return owner._atelierRecent ??= new Map()
+}
+const reuseMs = (app: NuxtApp) => ((app.$config.public.atelier as { navigation?: { reuse?: number } } | undefined)?.navigation?.reuse ?? 0) * 1000
+
+/** Keeps a route answer in the browser for `navigation.reuse` seconds: never a draft or a preview, never on the server. */
+export function rememberRoute(app: NuxtApp, key: string, data: AtelierRoute, query: Record<string, string>): void {
+  if (import.meta.server || !reuseMs(app) || 'draft' in query || 'preview' in query)
+    return
+  const kept = recent(app)
+  kept.delete(key)
+  kept.set(key, { data, at: Date.now() })
+  if (kept.size > MAX_RECENT)
+    kept.delete(kept.keys().next().value!)
+}
+
+/** A route answer the browser got less than `navigation.reuse` seconds ago, if any. */
+export function recentRoute(app: NuxtApp, key: string): AtelierRoute | undefined {
+  const hit = recent(app).get(key)
+  return hit && Date.now() - hit.at < reuseMs(app) ? hit.data : undefined
 }

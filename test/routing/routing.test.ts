@@ -185,6 +185,29 @@ describe('site routing', async () => {
     await api(`/api/_atelier/collections/projects/${project.body.id}`, 'DELETE')
   })
 
+  it('reuses a page\'s entry going back and forward, and prefetches the entry of a link in view', async () => {
+    const project = await api('/api/_atelier/collections/projects', 'POST', { data: { name: 'Beacon', slug: 'beacon' } })
+    const browser = await createPage()
+    const routes: string[] = []
+    browser.on('request', (request) => {
+      if (request.url().includes('/api/_atelier/routes'))
+        routes.push(new URL(request.url()).searchParams.get('path')!)
+    })
+    await browser.goto(url('/nav-links'), { waitUntil: 'networkidle' })
+    // the link to an entry came into view: its entry is fetched once; the app's own page isn't asked about
+    await expect.poll(() => routes, { timeout: 10_000 }).toEqual(['/projects/beacon'])
+    await browser.locator('a.to-beacon').click()
+    await browser.locator('.layout-wide[data-entry="Beacon"] article.project').waitFor()
+    expect(routes).toEqual(['/projects/beacon']) // followed without asking again
+    await browser.goBack()
+    await browser.locator('.host-links').waitFor()
+    await browser.goForward()
+    await browser.locator('.layout-wide[data-entry="Beacon"] article.project').waitFor()
+    expect(routes).toEqual(['/projects/beacon']) // nor going back and forward
+    await browser.close()
+    await api(`/api/_atelier/collections/projects/${project.body.id}`, 'DELETE')
+  })
+
   it('serves each locale\'s pattern with the type\'s component and layout (Pruvious #73)', async () => {
     const { body } = await api('/api/_atelier/collections/projects', 'POST', { data: { name: 'Harbour', slug: 'harbour' } })
     expect(body.path).toBe('/projects/harbour')
